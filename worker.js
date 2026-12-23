@@ -51,7 +51,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
 .tl .t{min-width:92px;font-variant-numeric:tabular-nums}.tl s{color:var(--mut);font-size:12px;display:block}
 #toast{position:fixed;left:12px;right:12px;bottom:14px;background:var(--navy);color:#fff;padding:14px;border-radius:12px;border-left:6px solid var(--red);display:none;z-index:999}
 select{padding:10px;border:1px solid #ccd3df;border-radius:8px;font-size:15px;width:100%;background:#fff}.tl li.out{opacity:.4}
-#nav{display:flex;gap:6px;margin-bottom:12px}#nav button{flex:1;background:#fff;color:var(--navy);border:1px solid #ccd3df;padding:10px 4px;font-size:14px}#nav button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+#nav{display:flex;gap:6px;margin-bottom:12px}#nav button{flex:1;background:#fff;color:var(--navy);border:1px solid #ccd3df;padding:8px 2px;font-size:13px;line-height:1.3}#nav button i{display:block;font-style:normal;font-size:18px}#nav button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 details{margin:8px 0;border-top:1px solid #e3e7ef;padding-top:8px}summary{font-weight:700;cursor:pointer;color:var(--navy)}details li,details p{font-size:14px;line-height:1.45}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #d5dbe6;padding:5px;text-align:left}a{color:var(--navy)}
 a.btn{display:inline-block;text-decoration:none;padding:11px 14px;margin:4px 6px 4px 0;font-size:14px}a.btn.alt{background:var(--navy2)}
@@ -64,7 +64,7 @@ a.btn{display:inline-block;text-decoration:none;padding:11px 14px;margin:4px 6px
 </style></head><body>
 <header style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><h1>🚆 Mon Voyage Train</h1><small>suivi de trajet · <a href="/logout" style="color:#fff">Déconnexion</a></small></div><button id="snd" type="button" style="flex:none;background:transparent;color:#fff;border:1px solid #ffffff80;padding:9px 12px;font-size:14px;white-space:nowrap">🔊 Son activé</button></header>
 <main>
-<nav id="nav"><button data-v="suivi" class="on">🚆 Suivi</button><button data-v="historique">🕘 Historique</button><button data-v="droits">⚖️ Mes droits</button></nav>
+<nav id="nav"><button data-v="suivi" class="on"><i>🚆</i>Suivi</button><button data-v="historique"><i>🕘</i>Historique</button><button data-v="droits"><i>⚖️</i>Mes droits</button><button data-v="aide"><i>📖</i>Aide</button></nav>
 <p id="off" class="hidden" style="margin:0 0 12px;background:#fff7e6;border-left:4px solid var(--warn);padding:10px 12px;border-radius:8px;font-size:14px">📶 Pas de connexion : tu vois les derniers horaires connus. Ils se mettront à jour au retour du réseau.</p>
 <div id="v-suivi">
 <section class="card" id="imp">
@@ -107,6 +107,7 @@ a.btn{display:inline-block;text-decoration:none;padding:11px 14px;margin:4px 6px
 <p style="text-align:center;margin:0 0 12px"><a href="https://mmt.vsct.fr/sites/default/files/swt/COCT/2026-03/Re%CC%81seau%20ferroviaire%20Occitanie%20avr%202025%20-%2050x50cm_police%2031%20Nouveau%20logo.pdf" target="_blank" rel="noopener">🗺️ Carte du réseau ferroviaire Occitanie</a></p>
 </div>
 <div id="v-historique" class="hidden"></div>
+<div id="v-aide" class="hidden"><section class="card"><h2>📖 Tout ce que fait l’appli</h2><p style="margin:0 0 10px;font-size:14px;line-height:1.5">Touche un titre pour ouvrir l’explication.</p><input id="aq" type="search" placeholder="Rechercher : retard, billet, GPS…" aria-label="Rechercher une fonction"></section><div id="aideL"></div></div>
 <div id="v-droits" class="hidden">
  <section class="card"><h2>🧭 Guide pas à pas · Train liO Occitanie</h2>
   <p style="margin:0 0 8px">Choisis ta situation :</p>
@@ -454,9 +455,56 @@ function renderHist(){const h=histGet(),el=$('#v-historique'),dn=h.filter(x=>!x.
  o+='<section class="card"><h2>💾 Sauvegarde</h2><p style="margin:0 0 10px;font-size:14px;line-height:1.5">Garde une copie de tes voyages dans un fichier, lisible dans Excel ou Numbers. « Restaurer » remet seulement les voyages absents.</p>'+(h.length?'<button id="hsav">Sauvegarder</button> ':'')+'<label class="btn" style="display:inline-block;background:var(--navy2)">Restaurer<input type="file" id="hres" accept=".csv,text/csv" class="hidden"></label>'+(h.length?' <button class="alt" id="hclr">Tout effacer</button>':'')+'</section>';
  o+='<p class="disc">'+(hcloud===false?'⚠️ Le stockage Cloudflare (TRAIN_KV) n’est pas configuré : l’historique reste uniquement sur cet appareil.':'Historique enregistré dans ton espace Cloudflare, synchronisé entre tes appareils.')+'</p>';
  el.innerHTML=o}
-function show(v){for(const x of['suivi','historique','droits'])$('#v-'+x).classList.toggle('hidden',x!==v);
+// page Aide : à compléter à chaque nouvelle fonction. [titre, onglet concerné, [[fonction, explication], …]]
+const AIDE=[
+['🎫 Préparer un voyage','suivi',[
+ ['Importer un billet','Choisis un PDF ou une photo : le numéro du train, la date, les gares, l’heure et la place sont remplis quand ils sont lisibles. Vérifie-les avant de continuer.'],
+ ['Saisir un train à la main','Le numéro et la date suffisent. Les gares, l’heure et la place sont facultatives.'],
+ ['Voyage avec correspondance','Écris les numéros à la suite, par exemple « 876543 + 6201 ». L’appli passe au train suivant toute seule.'],
+ ['Enregistrer pour plus tard','Le voyage est gardé dans « Mes prochains voyages » et surveillé automatiquement le jour venu.'],
+ ['Reprise automatique','Quand tu ouvres l’appli pendant un voyage enregistré, son suivi s’affiche tout seul.']]],
+['🚆 Suivre mon train','suivi',[
+ ['Horaires en temps réel','Départ, arrivée, retard et prochain arrêt, mis à jour chaque minute. Le train apparaît environ 1 h avant son passage.'],
+ ['Temps restant','Le temps qu’il reste avant ta gare d’arrivée, avec l’heure prévue.'],
+ ['Plan','La ligne, les gares et la position estimée du train.'],
+ ['Vitesse et GPS','La vitesse est estimée d’après les horaires. Touche « Je suis dans le train (GPS) » pour voir ta vitesse réelle et ta position.'],
+ ['Mon trajet','Choisis où tu montes et où tu descends : tout est recalculé pour ces gares.'],
+ ['Tous les arrêts','La liste complète, avec l’heure et le retard de chaque gare, et les arrêts non desservis.'],
+ ['Correspondance','Le temps que tu as pour changer de train, et une alerte si c’est trop court.'],
+ ['Perturbations','Le motif du retard ou de la suppression, quand la SNCF le communique.'],
+ ['Écran allumé','L’écran reste allumé pendant le suivi, si ton téléphone le permet.']]],
+['🚄 Le train','suivi',[
+ ['Illustration du train','20 trains dessinés. L’appli choisit d’après le billet ou le numéro ; « Changer de train… » permet de corriger, pour ce voyage seulement.'],
+ ['Composition du train','Importe une capture de l’appli SNCF : nombre de voitures, places, services et voies sont gardés pour ce train.'],
+ ['Fiche du train','Type, numéro, terminus, place, distance, durée et vitesse moyenne.']]],
+['🔔 Être prévenu','suivi',[
+ ['Notifications appli fermée','Quand le train apparaît, s’il est supprimé, si le retard change d’au moins 5 min, si ta correspondance est menacée et juste avant ta descente. Sur iPhone, l’appli doit être installée sur l’écran d’accueil.'],
+ ['Alertes à voix haute','Quand l’appli est ouverte, les alertes s’affichent et sont lues.'],
+ ['Couper le son','Le bouton en haut à droite coupe la voix. Les messages restent affichés. Il ne coupe pas les notifications.']]],
+['🕘 Mon historique','historique',[
+ ['Voyages enregistrés','Chaque train suivi est ajouté tout seul, avec ses horaires et son retard. Les 200 derniers sont gardés et synchronisés entre tes appareils.'],
+ ['Statistiques','Nombre de voyages, distance, part de trains à l’heure, retards et suppressions.'],
+ ['Modifier un voyage','Corrige le type de train, le retard ou une suppression.'],
+ ['Préparer ma réclamation','Un texte adapté à ton train, à compléter, à copier et à coller dans le formulaire officiel.'],
+ ['Sauvegarder et restaurer','Télécharge tes voyages dans un fichier. « Restaurer » remet seulement les voyages absents.'],
+ ['Supprimer','Efface un voyage, ou tout l’historique. C’est définitif.']]],
+['⚖️ Mes droits','droits',[
+ ['Tes droits pendant le voyage','Dès 30 min de retard ou en cas de suppression, le suivi t’indique ce que tu peux demander.'],
+ ['Que dois-je recevoir ?','Un calcul selon le type de train et le retard : TGV INOUI, Intercités, OUIGO, liO ou autre TER.'],
+ ['Guide pas à pas','Les étapes selon ta situation : retard, suppression, annulation ou réclamation.'],
+ ['Conditions détaillées','Barème des compensations, correspondance manquée, échange et annulation.'],
+ ['Liens officiels','Justificatif de retard, réclamation, garantie G30 et conditions de vente.']]],
+['📱 L’appli','suivi',[
+ ['Sans réseau','L’appli s’ouvre avec les derniers horaires connus de ton trajet récent. Le fond de carte peut manquer.'],
+ ['Installer sur iPhone','Dans Safari : Partager, puis « Sur l’écran d’accueil ».'],
+ ['Accès protégé','Un mot de passe est demandé. Il l’est de nouveau après 30 jours ou si tu touches « Déconnexion ».'],
+ ['Carte du réseau Occitanie','Le lien en bas de l’onglet Suivi ouvre la carte officielle en PDF.']]]];
+function renderAide(){const q=nrm($('#aq').value),ok=x=>!q||q.split(' ').every(m=>nrm(x.join(' ')).includes(m));
+ $('#aideL').innerHTML=AIDE.map(([t,v,l])=>{const f=l.filter(x=>ok([t,...x]));return f.length?'<section class="card"><h2>'+t+'</h2>'+f.map(x=>'<details'+(q?' open':'')+'><summary>'+x[0]+'</summary><p style="margin:6px 0 2px">'+x[1]+'</p></details>').join('')+'<p style="margin:12px 0 0"><button class="alt" data-v="'+v+'" style="padding:8px 12px;font-size:14px">Ouvrir l’onglet '+({suivi:'Suivi',historique:'Historique',droits:'Mes droits'})[v]+'</button></p></section>':''}).join('')||'<section class="card"><p style="margin:0">Aucune fonction trouvée. Essaie un autre mot.</p></section>'}
+function show(v){for(const x of['suivi','historique','droits','aide'])$('#v-'+x).classList.toggle('hidden',x!==v);
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  if(v==='historique'){renderHist();syncHist()}
+ if(v==='aide')renderAide();
  if(v==='droits'){if(S.length){const c=cat(J.type);if(c!=='autre')$('#rt').value=c;$('#rd').value=Math.max(0,S[ix().b].dArr);$('#rc').checked=!!J.canceled}simu();guide(S.length&&(J.canceled||S[ix().b].dArr>=15)?'jour':'recl')}
  if(v==='suivi'&&map)setTimeout(()=>map.invalidateSize(),60);
  try{history.replaceState(null,'','#'+v)}catch(e){}window.scrollTo(0,0)}
@@ -702,7 +750,8 @@ $('#compo').addEventListener('change',e=>{if(e.target.id!=='cpick')return;const 
 $('#rt').onchange=simu;$('#rd').oninput=simu;$('#rc').onchange=simu;$('#seeR').onclick=()=>show('droits');
 $('#v-historique').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rec){show('droits');guide('recl');return}if(b.dataset.cp){claimCopy();return}if(b.id==='hsav'){histSaveFile();return}if(b.dataset.cl){histEd='';histCl=histCl===b.dataset.cl?'':b.dataset.cl;renderHist()}else if(b.dataset.ed){histCl='';histEd=histEd===b.dataset.ed?'':b.dataset.ed;renderHist()}else if(b.dataset.ok){histSave(b.dataset.ok);histEd='';renderHist()}else if(b.dataset.no){histEd=histCl='';renderHist()}else if(b.dataset.del){histDel([b.dataset.del]);renderHist()}else if(b.id==='hclr'&&confirm('Effacer tout l’historique ? C’est définitif : pense à toucher « Sauvegarder » avant.')){histDel(histGet().map(x=>x.id),true);renderHist()}});
 $('#v-historique').addEventListener('change',e=>{if(e.target.id==='hres'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';histRestore(f)}});
-show(({'#historique':'historique','#droits':'droits'})[location.hash]||'suivi');
+$('#aq').oninput=renderAide;$('#aideL').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+show(({'#historique':'historique','#droits':'droits','#aide':'aide'})[location.hash]||'suivi');
 syncHist();voySync();pushInit();
 </script></body></html>`;
 

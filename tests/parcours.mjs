@@ -39,7 +39,7 @@ ck('ouverture hors connexion',await p.textContent('#from').catch(()=>'')==='Sèt
 await c.setOffline(false);await wait(1500);ck('bandeau retiré au retour du réseau',(await p.locator('#off').getAttribute('class')).includes('hidden'));
 // historique
 await p.evaluate(()=>{histPut({id:'2026-12-20|876111',date:'2026-12-20',num:'876111',type:'TGV INOUI',from:'Agde',to:'Sète',dep:Date.now()-3*864e5,arr:Date.now()-3*864e5+6e5,arrReal:Date.now()-3*864e5+45*6e4,delay:35,ts:Date.now()})});await wait(500);
-await p.click('[data-v=historique]');await wait(400);await p.click('[data-ed="2026-12-20|876111"]');await p.selectOption('#he-t','TER liO');await p.click('[data-ok]');await wait(700);
+await p.click('#nav [data-v=historique]');await wait(400);await p.click('[data-ed="2026-12-20|876111"]');await p.selectOption('#he-t','TER liO');await p.click('[data-ok]');await wait(700);
 const h=await p.evaluate(async()=>(await fetch('/api/hist')).json());const e=h.hist.find(x=>x.num==='876111');ck('historique corrigé et synchronisé',e.type==='TER liO'&&e.man===true&&e.delay===35,JSON.stringify(e));ck('texte des droits mis à jour',/pas d’indemnisation en train liO/.test(await p.textContent('#v-historique')));
 // réclamation et sauvegarde
 ck('pas de réclamation pour un train encore en route',await p.locator('[data-cl]').count()===1);await p.click('[data-cl="2026-12-20|876111"]');ck('réclamation préparée',/geste commercial/.test(await p.inputValue('#cl-t')));await photo(p,'reclamation.png');
@@ -48,8 +48,11 @@ await p.evaluate(()=>{Object.defineProperty(navigator,'canShare',{value:undefine
 await p.click('[data-del="2026-12-20|876111"]');await wait(500);const lire=()=>p.evaluate(async()=>(await(await fetch('/api/hist')).json()).hist);ck('voyage effacé partout',!(await lire()).some(x=>x.num==='876111'));
 await p.setInputFiles('#hres',{name:'v.csv',mimeType:'text/csv',buffer:fs.readFileSync(csv)});await wait(700);const rs=(await lire()).filter(x=>x.num==='876111');ck('voyage restauré',rs.length===1&&rs[0].delay===35&&rs[0].type==='TER liO');
 await p.setInputFiles('#hres',{name:'v.csv',mimeType:'text/csv',buffer:fs.readFileSync(csv)});await wait(500);ck('pas de doublon',(await lire()).length===2);
+// page Aide
+await p.click('#nav [data-v=aide]');await wait(200);ck('page Aide affichée',await p.locator('#aideL details').count()>30);await photo(p,'aide.png');await p.fill('#aq','reclamation');await wait(100);ck('recherche dans l’aide',await p.locator('#aideL details[open]').count()>0&&await p.locator('#aideL details').count()<8);
+ck('rien ne déborde',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.click('#aideL button');await wait(200);ck('bouton vers l’onglet',await p.locator('#v-aide').isHidden());
 // suppression, coupure des notifications, abonnement périmé
-await p.click('[data-v=suivi]');await p.click('#voyL [data-rm^="876999"]');await wait(400);ck('voyage supprimé',!/876999/.test(await p.textContent('#voyL')));
+await p.click("#nav [data-v=suivi]");await p.click('#voyL [data-rm^="876999"]');await wait(400);ck('voyage supprimé',!/876999/.test(await p.textContent('#voyL')));
 ck('faux service de notification refusé',await p.evaluate(async()=>(await fetch('/api/push',{method:'POST',body:JSON.stringify({endpoint:'https://exemple.fr/x',keys:{p256dh:'a',auth:'b'}})})).status)===400);
 await p.click('#notif');await wait(500);ck('notifications coupées',/coupées/.test(await p.textContent('#notifMsg')));
 await p.goto(B+'/logout');await wait(400);await c.setOffline(true);ck('rien de lisible hors connexion après déconnexion',await p.goto(B+'/').then(()=>false,()=>true));
