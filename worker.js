@@ -432,7 +432,7 @@ async function syncHist(){try{const r=await fetch('/api/hist');if(r.status===503
 async function histDel(ids,all){histSet(all?[]:histGet().filter(x=>!ids.includes(x.id)));
  try{const rs=all?[await fetch('/api/hist?all=1',{method:'DELETE'})]:await Promise.all(ids.map(id=>fetch('/api/hist?id='+encodeURIComponent(id),{method:'DELETE'})));if(rs.some(x=>!x.ok&&x.status!==503))throw 0}
  catch(e){localStorage.setItem('hdel',JSON.stringify(JSON.parse(localStorage.getItem('hdel')||'[]').concat(ids)))}}
-function upHist(){if(!S.length||!J.num)return;const I=ix(),F=S[I.a],L=S[I.b];let dist=0;for(let i=I.a+1;i<=I.b;i++){const d=km(S[i-1],S[i]);if(d==d)dist+=d}
+function upHist(){if(!S.length||!J.num)return;const I=ix(),F=S[I.a],L=S[I.b];let dist=0;for(let i=I.a+1;i<=I.b;i++){const d=legKm(S[i-1],S[i]);if(d==d)dist+=d}
  if((histGet().find(x=>x.id===J.date+'|'+J.num)||{}).man)return;
  histPut({id:J.date+'|'+J.num,date:J.date,num:J.num,type:J.type||'',from:F.name,to:L.name,dep:F.bDep,arr:L.bArr,arrReal:L.arr,delay:L.dArr,canceled:!!J.canceled,dist:Math.round(dist),ts:Date.now()})}
 function cancelNoStops(date){$('#err').textContent='Ce train est signalé comme SUPPRIMÉ. Consulte l’onglet « Mes droits ».';
@@ -500,7 +500,7 @@ const AIDE=[
 ['🚆 Suivre mon train','suivi',[
  ['Horaires en temps réel','Départ, arrivée, retard et prochain arrêt, mis à jour chaque minute. Le train apparaît environ 1 h avant son passage.'],
  ['Temps restant','Le temps qu’il reste avant ta gare d’arrivée, avec l’heure prévue.'],
- ['Plan','La ligne, les gares et la position estimée du train.'],
+ ['Plan','Le vrai tracé des voies, les gares et la position estimée du train. Si un tracé manque, une ligne droite relie les gares.'],
  ['Plan en plein écran','Le bouton « Plein écran » sur le plan l’agrandit. « Suivre le train » garde le train au centre.'],
  ['Mode voyage','Tout ton trajet sur un seul écran : plan, vitesse, temps restant, prochain arrêt, distance, place et correspondance. Les alertes s’y affichent aussi. La croix ou le retour ferme le plein écran.'],
  ['Vitesse et GPS','La vitesse est estimée d’après les horaires. Touche « Je suis dans le train (GPS) » pour voir ta vitesse réelle et ta position.'],
@@ -668,11 +668,11 @@ function draw(soft){
  $('#from').textContent=F.name;$('#to').textContent=L.name;
  $('#dep').textContent='Départ '+hm(F.dep)+(F.dDep>0?' (prévu '+hm(F.bDep)+')':'');
  $('#arr').textContent='Arrivée '+hm(L.arr)+(L.dArr>0?' (prévu '+hm(L.bArr)+')':'');
- let dist=0;for(let i=I.a+1;i<=I.b;i++){const d=km(S[i-1],S[i]);if(d==d)dist+=d}
+ let dist=0;for(let i=I.a+1;i<=I.b;i++){const d=legKm(S[i-1],S[i]);if(d==d)dist+=d}
  const dur=(L.arr-F.dep)/3600000,key=Object.keys(COMPO).find(k=>(J.type||'').toUpperCase().includes(k));
  const kv=[['Type de train',J.type||'non détecté'],['Numéro',J.headsign],['Terminus du train',S[S.length-1].name],
   ['Voiture / place',$('#seat').value||'—'],
-  ['Arrêts sur mon trajet',(I.b-I.a+1)+' (dont '+Math.max(0,I.b-I.a-1)+' intermédiaires)'],['Distance (à vol d’oiseau)',Math.round(dist)+' km'],
+  ['Arrêts sur mon trajet',(I.b-I.a+1)+' (dont '+Math.max(0,I.b-I.a-1)+' intermédiaires)'],[RAIL?'Distance par les voies':'Distance (à vol d’oiseau)',Math.round(dist)+' km'],
   ['Durée prévue',Math.floor(dur)+' h '+String(Math.round(dur%1*60)).padStart(2,'0')],['Vitesse moyenne',Math.round(dist/dur)+' km/h'],
   ['Retard à l’arrivée',L.dArr>0?'+'+L.dArr+' min':'aucun'],['Perturbations',J.dis&&J.dis.length?J.dis.length+' signalée(s)':'aucune signalée']];
  $('#info').innerHTML=kv.map(x=>'<div class="kv"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join('');
@@ -683,14 +683,41 @@ function draw(soft){
  const cs=document.activeElement;if(!(cs&&cs.id==='cpick'))$('#compo').innerHTML=picHtml(J.compo)+compoHtml(J.compo);
  fillSel(I);if(!soft||!map)drawMap();tick();
 }
+// ---------- Vrai tracé des voies (public/img/voies.json, préparé par outils/voies.mjs) ----------
+let RAIL=null,railAsk=false;const RP=new Map();
+function railLoad(d){const P=[],L=[],off=[];for(const s of d.lignes){let i=0,a=0,b=0;const n=()=>{let r=0,k=0,c;do{c=s.charCodeAt(i++)-63;r|=(c&31)<<k;k+=5}while(c>=32);return r&1?~(r>>1):r>>1};off.push(P.length);while(i<s.length){a+=n();b+=n();P.push([a/1e5,b/1e5])}L.push(P.length)}
+ const N=P.map(()=>[]),add=(a,b)=>{const w=rkm(P[a],P[b]);N[a].push([b,w]);N[b].push([a,w])};off.forEach((o,k)=>{for(let i=o+1;i<L[k];i++)add(i-1,i)});
+ for(let i=0;i<d.rac.length;i+=4)add(off[d.rac[i]]+d.rac[i+1],off[d.rac[i+2]]+d.rac[i+3]);return{P,N,off,L}}
+function rkm(a,b){const x=(b[1]-a[1])*Math.cos((a[0]+b[0])*Math.PI/360),y=b[0]-a[0];return Math.sqrt(x*x+y*y)*111.2}
+// points d'accès : le plus proche sur chaque ligne passant à moins de 700 m de la gare
+function railSnap(R,q){const kx=Math.cos(q[0]*Math.PI/180),o=[];R.off.forEach((f,k)=>{let b=null;for(let i=f+1;i<R.L[k];i++){const A=R.P[i-1],B=R.P[i];if(Math.min(A[0],B[0])>q[0]+.01||Math.max(A[0],B[0])<q[0]-.01||Math.min(A[1],B[1])>q[1]+.014||Math.max(A[1],B[1])<q[1]-.014)continue;
+  const dx=(B[1]-A[1])*kx,dy=B[0]-A[0],z=dx*dx+dy*dy,t=z?Math.max(0,Math.min(1,((q[1]-A[1])*kx*dx+(q[0]-A[0])*dy)/z)):0,p=[A[0]+t*dy,A[1]+t*(B[1]-A[1])],d=rkm(p,q);if(d<.7&&(!b||d<b.d))b={d,p,i}}if(b)o.push(b)});return o}
+function railPath(R,a,b){const cf=rkm(a,b),A=railSnap(R,a),B=railSnap(R,b);if(!A.length||!B.length)return null;
+ const max=cf*1.9+6,D=new Map(),F=new Map(),H=[],up=(n,d,f)=>{if(d+rkm(R.P[n],b)>max||D.has(n)&&D.get(n)<=d)return;D.set(n,d);F.set(n,f);let i=H.length;H.push([d,n]);while(i){const j=i-1>>1;if(H[j][0]<=H[i][0])break;[H[i],H[j]]=[H[j],H[i]];i=j}};
+ const pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let j=2*i+1;if(j>=H.length)break;if(j+1<H.length&&H[j+1][0]<H[j][0])j++;if(H[i][0]<=H[j][0])break;[H[i],H[j]]=[H[j],H[i]];i=j}}return t};
+ let best=max,end=null;for(const s of A){for(const n of[s.i-1,s.i])up(n,s.d*3+rkm(s.p,R.P[n]),s);for(const t of B)if(t.i===s.i){const d=(s.d+t.d)*3+rkm(s.p,t.p);if(d<best){best=d;end={t,s}}}}
+ const T=new Map();for(const t of B)for(const n of[t.i-1,t.i]){T.has(n)||T.set(n,[]);T.get(n).push(t)}
+ while(H.length){const[d,n]=pop();if(d>D.get(n))continue;if(d>=best)break;for(const t of T.get(n)||[]){const x=d+t.d*3+rkm(t.p,R.P[n]);if(x<best){best=x;end={t,n}}}for(const[m,w]of R.N[n])up(m,d+w,n)}
+ if(!end)return null;const o=[end.t.p];if(end.s)o.push(end.s.p);else{let n=end.n;while(typeof n==='number'){o.push(R.P[n]);n=F.get(n)}o.push(n.p)}return o.reverse()}
+// chemin d'un arrêt au suivant : {p:points, c:distances cumulées} ; null = ligne droite
+function legPath(a,b){if(!RAIL||a.lat==null||b.lat==null)return null;const k=a.lat+','+a.lon+'>'+b.lat+','+b.lon;if(RP.has(k))return RP.get(k);
+ let v=null;try{const p=railPath(RAIL,[a.lat,a.lon],[b.lat,b.lon]);if(p&&p.length>1){const c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+rkm(p[i-1],p[i]));v={p,c}}}catch(e){}RP.set(k,v);return v}
+const legKm=(a,b)=>{const l=legPath(a,b);return l?l.c[l.c.length-1]:km(a,b)};
+function legAt(a,b,f){const l=legPath(a,b);if(!l)return{lat:a.lat+(b.lat-a.lat)*f,lon:a.lon+(b.lon-a.lon)*f};const x=f*l.c[l.c.length-1];let i=1;while(i<l.c.length-1&&l.c[i]<x)i++;const w=l.c[i]-l.c[i-1],t=w?(x-l.c[i-1])/w:0,A=l.p[i-1],B=l.p[i];return{lat:A[0]+(B[0]-A[0])*t,lon:A[1]+(B[1]-A[1])*t}}
+// distance restante jusqu'à b en suivant la voie, depuis un point (train estimé ou GPS)
+function legLeft(a,b,me){const l=legPath(a,b);if(!l)return km(me,b);let m=1e9,z=0;const kx=Math.cos(me.lat*Math.PI/180);for(let i=1;i<l.p.length;i++){const A=l.p[i-1],B=l.p[i],dx=(B[1]-A[1])*kx,dy=B[0]-A[0],q=dx*dx+dy*dy,t=q?Math.max(0,Math.min(1,((me.lon-A[1])*kx*dx+(me.lat-A[0])*dy)/q)):0,d=rkm([A[0]+t*dy,A[1]+t*(B[1]-A[1])],[me.lat,me.lon]);if(d<m){m=d;z=l.c[i-1]+t*(l.c[i]-l.c[i-1])}}
+ return m>3?km(me,b):l.c[l.c.length-1]-z}
+async function railInit(){if(railAsk)return;railAsk=true;try{const r=await fetch('/img/voies.json?v=1');if(!r.ok)throw 0;RAIL=railLoad(await r.json());if(S.length){draw(true);drawMap()}}catch(e){railAsk=false}}
 function mapFit(){if(!map)return;map.invalidateSize();if(fsMode&&fsFol){fsCenter();return}const pts=S.filter(s=>s.lat).map(s=>[s.lat,s.lon]);if(pts.length)map.fitBounds(pts,{padding:[20,20],animate:false})}
 function drawMap(){
+ railInit();
  if(typeof L==='undefined'){$('#mapmsg').textContent='Plan indisponible hors connexion.';return}
- if(!map){map=L.map('map',{zoomControl:false}).setView([46.6,2.5],5);L.control.zoom({zoomInTitle:'Zoom avant',zoomOutTitle:'Zoom arrière'}).addTo(map);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map)}
+ if(!map){map=L.map('map',{zoomControl:false}).setView([46.6,2.5],5);L.control.zoom({zoomInTitle:'Zoom avant',zoomOutTitle:'Zoom arrière'}).addTo(map);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap · Voies : SNCF Réseau (ODbL)'}).addTo(map)}
  if(line)map.removeLayer(line);const pts=S.filter(s=>s.lat).map(s=>[s.lat,s.lon]);
  if(!pts.length){$('#mapmsg').textContent='Positions des gares introuvables : le tracé de la ligne est impossible. Active le GPS pour te voir sur le plan.';return}
  $('#mapmsg').textContent='';
- line=L.layerGroup([L.polyline(pts,{color:'#0b1d3a',weight:5}),...S.filter(s=>s.lat).map((s,i)=>L.circleMarker([s.lat,s.lon],{radius:i%(S.length-1)?4:7,color:'#c8102e',fillColor:'#fff',fillOpacity:1}).bindTooltip(s.name))]).addTo(map);
+ const tr=[];S.filter(s=>s.lat).forEach((s,i,a)=>{const l=i?legPath(a[i-1],s):null;if(l)tr.push(...l.p);tr.push([s.lat,s.lon])});
+ line=L.layerGroup([L.polyline(tr,{color:'#0b1d3a',weight:5}),...S.filter(s=>s.lat).map((s,i)=>L.circleMarker([s.lat,s.lon],{radius:i%(S.length-1)?4:7,color:'#c8102e',fillColor:'#fff',fillOpacity:1}).bindTooltip(s.name))]).addTo(map);
  mapFit();setTimeout(mapFit,300);
  if(!trainM)trainM=L.marker(pts[0],{icon:L.divIcon({html:'<div style="font-size:26px">🚆</div>',className:'',iconSize:[28,28]})}).addTo(map);
 }
@@ -719,7 +746,7 @@ function fsTick(n,pos,st,v){fsPos=pos;if(!fsMode)return;const I=ix(),F=S[I.a],L=
  let k=av?I.a:S.findIndex((s,i)=>i>I.a&&!s.skipped&&s.arr>n);if(k<0||k>I.b)k=I.b;const X=S[k],t=av?X.dep:X.arr,d=av?X.dDep:X.dArr;
  html('#fs-nx','<div><small>'+(fin?'Terminé':av?'Tu montes à':k===I.b?'Tu descends à':'Prochain arrêt')+'</small><b>'+esc(X.name)+'</b></div><div><b>'+hm(t)+'</b> '+badge(d)+(fin?'':'<small>dans '+f(t-n)+'</small>')+'</div>');
  // distance restante : du train (ou du GPS) au prochain arrêt, puis d'arrêt en arrêt
- let r=0;if(!fin){const g=gpsOn&&meM?meM.getLatLng():null,me=g?{lat:g.lat,lon:g.lng}:pos;r=av?0:km(me,X);for(let i=k+1;i<=I.b;i++){const y=km(S[i-1],S[i]);if(y===y)r+=y}}
+ let r=0;if(!fin){const g=gpsOn&&meM?meM.getLatLng():null,me=g?{lat:g.lat,lon:g.lng}:pos;r=av?0:k>0?legLeft(S[k-1],X,me):km(me,X);for(let i=k+1;i<=I.b;i++){const y=legKm(S[i-1],S[i]);if(y===y)r+=y}}
  const nb=S.filter((s,i)=>i>=(av?I.a+1:k)&&i<=I.b&&!s.skipped).length,c=[];
  if(J.canceled)c.push(['⛔ Train supprimé',1]);if(!fin&&r>0)c.push(['📏 '+Math.round(r)+' km restants']);if(!fin)c.push([nb>1?'🚉 Descente dans '+nb+' arrêts':'🚉 Descente au prochain arrêt']);
  if($('#seat').value.trim())c.push(['💺 '+$('#seat').value.trim()]);
@@ -739,9 +766,9 @@ function tick(){
  else if(n>L.arr){st=['ARRIVÉ','ok'];txt='Arrivée à '+L.name;pos=L}
  else{let i=S.findIndex(s=>s.arr>n);if(i<0)i=S.length-1;const a=S[i-1],b=S[i];
   if(n<a.dep){st=['EN GARE','warn'];txt='À '+a.name+' · départ '+hm(a.dep);pos=a;v=0}
-  else{const f=(n-a.dep)/(b.arr-a.dep);pos={lat:a.lat+(b.lat-a.lat)*f,lon:a.lon+(b.lon-a.lon)*f};
+  else{const f=(n-a.dep)/(b.arr-a.dep);pos=legAt(a,b,f);
    const d=b.dArr;st=[d>0?'RETARD +'+d+' MIN':'À L’HEURE',d>=15?'bad':d>0?'warn':'ok'];txt='Prochain arrêt : '+b.name+' à '+hm(b.arr);
-   v=Math.round(km(a,b)*1.08/((b.arr-a.dep)/3600000))}}
+   v=Math.round((legPath(a,b)?legKm(a,b):km(a,b)*1.08)/((b.arr-a.dep)/3600000))}}
  {const mn=Math.floor((n-UP)/60000);$('#fresh').textContent='Données mises à jour '+(mn<1?'à l’instant':'il y a '+mn+' min')+(mn>=3?' · réseau faible ? affichage estimé':'')}
  $('#status').textContent=st[0];$('#status').className='badge '+st[1];$('#statusTxt').textContent=txt;
  if(!warned[L.id]&&n>=F.dep&&L.arr>n&&L.arr-n<=5*60000){warned[L.id]=1;alertUser('Préparez-vous : descente à '+L.name+' dans '+Math.max(1,Math.round((L.arr-n)/60000))+' min.')}
@@ -1269,7 +1296,7 @@ export default {
     if (p === "/logout") return new Response(null, { status: 302, headers: { location: "/login", "cache-control": "no-store", "set-cookie": COOKIE + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0" } });
     if (!(await okSession(req, env))) return p.startsWith("/api/") ? J({ error: "non connecté" }, 401) : new Response(null, { status: 302, headers: { location: "/login", "cache-control": "no-store" } });
     // illustrations : fichiers de public/img, servis seulement après connexion
-    if (/^\/img\/\w+\.webp$/.test(p)) {
+    if (/^\/img\/(\w+\.webp|voies\.json)$/.test(p)) {
       const r = await env.ASSETS.fetch(req); if (!r.ok) return r;
       const h = new Headers(r.headers); h.set("cache-control", "private, max-age=604800");
       return new Response(r.body, { status: r.status, headers: h });
