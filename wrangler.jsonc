@@ -7,6 +7,8 @@
   "keep_vars": true,
   // Garder les journaux (Logs) activés, comme dans le tableau de bord
   "observability": { "enabled": true },
+  // Images des trains : le Worker passe en premier pour garder la connexion obligatoire
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
   // APP_PASSWORD est un secret : il reste dans Cloudflare, jamais dans ce dépôt
   "kv_namespaces": [
     { "binding": "TRAIN_KV", "id": "ae023bcdcced461a9b997935281dc81e" }
