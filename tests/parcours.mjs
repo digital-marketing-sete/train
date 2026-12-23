@@ -31,6 +31,20 @@ await photo(p,'voyages.png');
 await p.goto('about:blank');await p.goto(B+'/');await wait(2500);
 ck('reprise automatique à l’ouverture',!(await p.locator('#trip').getAttribute('class')).includes('hidden')&&await p.textContent('#from')==='Sète'&&await p.textContent('#to')==='Nîmes Centre');
 let api=await p.evaluate(async()=>(await fetch('/api/voyages')).json());ck('gares transmises au serveur',api.trips.find(x=>x.live)?.b==='87775007'&&api.trips.length===2);
+// plein écran et mode voyage
+const dans=()=>p.evaluate(()=>{const o=document.querySelector('#fs').getBoundingClientRect(),q=document.querySelector('#fs-pan').getBoundingClientRect(),m=document.querySelector('#map').getBoundingClientRect();return{plein:o.width===innerWidth&&o.height===innerHeight,pan:q.bottom<=innerHeight+1&&[...document.querySelectorAll('#fs-pan *')].every(e=>{const b=e.getBoundingClientRect();return b.right<=innerWidth+1&&b.bottom<=innerHeight+1}),carte:Math.round(m.height),fs:!!document.querySelector('#fs-map #map')}});
+await p.click('#mapfs');await wait(500);let z=await dans();ck('plan en plein écran',z.plein&&z.fs&&z.carte>700,JSON.stringify(z));if(S)await p.screenshot({path:S+'/fs-plan.png'});await p.evaluate(()=>document.fullscreenElement&&document.exitFullscreen());await wait(300);ck('sortie du plein écran système : le plan reste ouvert',await p.locator('#fs').isVisible());await p.click('#fs-m');await wait(400);
+// voyage en cours : on recule le trajet pour être en route, sur la page seulement
+await p.evaluate(()=>{window._dec=S[0].dep-Date.now()+12*60000;for(const s of S)for(const k of['arr','dep','bArr','bDep'])s[k]-=_dec;$('#seat').value='12 / 45';J.cn={next:'6201',name:'Nîmes Centre',margin:3};alertUser('Retard de 12 min annoncé à Nîmes Centre.');tick()});await wait(300);
+ck('mode voyage : infos',/km\/h/.test(await p.textContent('#fs-vs'))&&/\d/.test(await p.textContent('#fs-v'))&&/12 \/ 45/.test(await p.textContent('#fs-ch'))&&/km restants/.test(await p.textContent('#fs-ch')),await p.textContent('#fs-nx')+' | '+await p.textContent('#fs-ch'));
+ck('alerte visible en plein écran',await p.evaluate(()=>{const t=document.querySelector('#toast'),b=t.getBoundingClientRect();return t.contains(document.elementFromPoint(b.left+30,b.top+10))})&&/Retard de 12 min/.test(await p.textContent('#fs-al')));
+if(S)await p.screenshot({path:S+'/fs-alerte.png'});await p.evaluate(()=>{$('#toast').style.display='none'});
+for(const [w,h,n] of [[393,852,'fs-voyage'],[320,568,'fs-petit'],[852,393,'fs-paysage']]){await p.setViewportSize({width:w,height:h});await wait(350);z=await dans();ck('tout tient en '+w+'×'+h,z.plein&&z.pan&&z.carte>=(h<400?250:120),JSON.stringify(z));if(S)await p.screenshot({path:S+'/'+n+'.png'})
+ // même contrôle avec une police plus large, comme sur d'autres téléphones
+ await p.evaluate(()=>{document.querySelector('#fs').style.letterSpacing='.06em'});await wait(150);z=await dans();ck('… et avec une police plus large',z.pan&&z.plein,JSON.stringify(z));await p.evaluate(()=>{document.querySelector('#fs').style.letterSpacing=''})}
+await p.setViewportSize({width:393,height:852});await p.click('#fs-c');ck('toute la ligne',/Suivre le train/.test(await p.textContent('#fs-c')));
+await p.goBack();await wait(300);ck('retour ferme le plein écran',await p.locator('#fs').isHidden()&&await p.locator('#mapbox #map').isVisible());await p.evaluate(()=>{Element.prototype.requestFullscreen=undefined});await p.click('#voyfs');await wait(200);await p.click('#fs-x');await wait(300);ck('croix ferme le plein écran',await p.locator('#fs').isHidden()&&await p.evaluate(()=>!history.state));
+await p.evaluate(()=>{for(const s of S)for(const k of['arr','dep','bArr','bDep'])s[k]+=_dec;J.cn=null;$('#seat').value='';save()});
 // retard, appli fermée
 const o=mf;DELAY=40;await p.goto('about:blank');console.log('… attente du réveil automatique (1 min)');for(let i=0;i<66&&!got.some(x=>x.kind==='delay');i++)await wait(1000);
 ck('retard signalé appli fermée',got.some(x=>x.kind==='delay'&&/40 min/.test(x.body)),JSON.stringify(got.at(-1)));
