@@ -2,10 +2,11 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "train",
   "main": "worker.js",
-  // À vérifier : reprendre la date affichée dans Cloudflare (worker train > Settings > Runtime)
   "compatibility_date": "2026-12-20",
   // Ne pas effacer les variables définies dans le tableau de bord Cloudflare
   "keep_vars": true,
+  // Garder les journaux (Logs) activés, comme dans le tableau de bord
+  "observability": { "enabled": true },
   // APP_PASSWORD est un secret : il reste dans Cloudflare, jamais dans ce dépôt
   "kv_namespaces": [
     { "binding": "TRAIN_KV", "id": "ae023bcdcced461a9b997935281dc81e" }
