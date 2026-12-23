@@ -57,7 +57,7 @@ a.btn{display:inline-block;text-decoration:none;padding:11px 14px;margin:4px 6px
 .tpic{display:block;width:100%;max-width:620px;height:auto;margin:2px auto 8px}.tpic.cut{-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
 .hidden{display:none}
 </style></head><body>
-<header><h1>🚆 Mon Voyage Train</h1><small>suivi de trajet · <a href="/logout" style="color:#fff">Déconnexion</a></small></header>
+<header style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><h1>🚆 Mon Voyage Train</h1><small>suivi de trajet · <a href="/logout" style="color:#fff">Déconnexion</a></small></div><button id="snd" type="button" style="flex:none;background:transparent;color:#fff;border:1px solid #ffffff80;padding:9px 12px;font-size:14px;white-space:nowrap">🔊 Son activé</button></header>
 <main>
 <nav id="nav"><button data-v="suivi" class="on">🚆 Suivi</button><button data-v="historique">🕘 Historique</button><button data-v="droits">⚖️ Mes droits</button></nav>
 <div id="v-suivi">
@@ -185,9 +185,14 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';se
 function pushLive(m){J.live=(J.live||[]).concat({t:Date.now(),m}).slice(-4);renderLive();try{save()}catch(e){}}
 function renderLive(){const l=J.live||[];$('#live').classList.toggle('hidden',!l.length);
  $('#live').innerHTML=l.slice().reverse().map((x,i)=>'<p'+(i?' style="opacity:.6"':'')+'><b>'+hm(x.t)+'</b> · '+x.m+'</p>').join('')}
+// son des alertes (voix + notifications) : choix gardé sur l'appareil
+let muted=false;try{muted=localStorage.getItem('muet')==='1'}catch(e){}
+function sndShow(){const b=$('#snd');b.textContent=muted?'🔇 Son coupé':'🔊 Son activé';b.title=muted?'Toucher pour activer le son':'Toucher pour couper le son';b.style.opacity=muted?'.75':'1'}
+$('#snd').onclick=()=>{muted=!muted;try{localStorage.setItem('muet',muted?'1':'0');if(muted)speechSynthesis.cancel()}catch(e){}sndShow();toast(muted?'Son coupé : les alertes restent affichées à l’écran.':'Son activé : les alertes seront lues à voix haute.')};
+sndShow();
 function alertUser(m){pushLive(m);toast(m);try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
- try{if(Notification.permission==='granted')new Notification('Mon Voyage Train',{body:m})}catch(e){}
- try{const u=new SpeechSynthesisUtterance(m);u.lang='fr-FR';speechSynthesis.speak(u)}catch(e){}}
+ try{if(Notification.permission==='granted')new Notification('Mon Voyage Train',{body:m,silent:muted})}catch(e){}
+ if(!muted)try{const u=new SpeechSynthesisUtterance(m);u.lang='fr-FR';speechSynthesis.speak(u)}catch(e){}}
 
 // ---------- Import du billet ----------
 $('#file').onchange=async e=>{
@@ -348,7 +353,7 @@ function short(c,d,can){if(can)return c==='lio'?'Train supprimé : demande le re
  if(c==='lio'&&d>=30)return'Retard de '+d+' min : pas d’indemnisation en train liO. Si tu dois prouver ton retard (travail, école, rendez-vous), tu peux demander un justificatif.';
  return''}
 function droitsHtml(c,d,can,compact){const it=[],p=pctOf(c,d);
- const head='<div style="background:var(--bg);border-radius:10px;padding:9px 11px;font-size:14px;line-height:1.55"><b>Type de train :</b> '+NOMS[c]+(c==='autre'?' <i>(droit européen appliqué par défaut)</i>':'')+'<br><b>Règle appliquée :</b> '+regle(c)+'<br><b>Taux estimé :</b> '+(can?'voir ci-dessous':p?'<b>'+p+' %</b> du prix du billet':'0 % (seuil pas atteint)')+'</div>';
+ const head='<div style="background:var(--bg);border-radius:10px;padding:9px 11px;font-size:14px;line-height:1.55"><b>Type de train :</b> '+NOMS[c]+(c==='autre'?' <i>(droit européen appliqué par défaut)</i>':'')+'<br><b>Règle appliquée :</b> '+regle(c)+'<br><b>Taux estimé :</b> '+(can?'voir ci-dessous':p?'<b>'+p+' %</b> du prix du billet':c==='lio'?'0 % (non prévu en train liO)':'0 % (seuil pas atteint)')+'</div>';
  if(can){
   if(c==='lio'){it.push('<b>Train supprimé</b> : demande le <b>remboursement de ton billet</b> par une réclamation. La page officielle TER Occitanie ne garantit aucune compensation.');
    it.push('Ton billet liO est valable <b>toute la journée sur tous les trains et cars du trajet</b> : prends le prochain train ou car.');
@@ -583,7 +588,7 @@ $('#gps').onclick=()=>{
   if(!meM){meM=L.circleMarker([p.coords.latitude,p.coords.longitude],{radius:8,color:'#fff',fillColor:'#1a73e8',fillOpacity:1,weight:3}).addTo(map);if(!S.some(x=>x.lat))map.setView([p.coords.latitude,p.coords.longitude],12)}
   meM.setLatLng([p.coords.latitude,p.coords.longitude]);tick()},e=>toast('GPS refusé : '+e.message),{enableHighAccuracy:true,maximumAge:1000});
 };
-$('#notif').onclick=async()=>{try{const r=await Notification.requestPermission();toast(r==='granted'?'Alertes activées (garde l’appli ouverte).':'Notifications refusées : les alertes restent affichées + voix.')}catch(e){toast('Alertes à l’écran et à la voix activées.')}};
+$('#notif').onclick=async()=>{try{const r=await Notification.requestPermission();toast(r==='granted'?'Alertes activées (garde l’appli ouverte).':'Notifications refusées : les alertes restent affichées'+(muted?'.':' + voix.'))}catch(e){toast(muted?'Alertes à l’écran activées (son coupé).':'Alertes à l’écran et à la voix activées.')}};
 $('#go').onclick=load;
 window.addEventListener('resize',()=>{if(map)map.invalidateSize()});
 $('#sdep').onchange=()=>{M.a=S[+$('#sdep').value].id;draw(true)};
