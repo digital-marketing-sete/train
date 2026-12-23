@@ -84,6 +84,7 @@ html.fs-on,html.fs-on body{overflow:hidden}
 #fs-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#fs-ch span{background:var(--bg);border-radius:20px;padding:5px 10px;font-size:13px;font-weight:600}#fs-ch .w{background:#fff0e0;color:#a35400}
 @media (max-height:600px) and (orientation:portrait){#fs-2 b{font-size:32px}#fs-2 #fs-r{font-size:24px;line-height:34px}#fs-ch span{padding:3px 8px;font-size:12px}}
 @media (orientation:landscape){#fs-main{flex-direction:row}#fs-pan{width:46%;max-width:480px;overflow:auto;padding-left:14px}#fs-map{min-width:0}}
+@media (orientation:landscape) and (max-height:480px){#fs-top{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}#fs-top button{height:38px}#fs-pan{padding-top:8px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}#fs-al{font-size:13px;padding:4px 8px;margin-bottom:5px}#fs-2 b{font-size:30px}#fs-2 #fs-r{font-size:24px;line-height:32px}#fs-bar{margin:6px 0 3px;height:6px}#fs-nx{padding:5px 10px;margin-top:5px}#fs-nx b{font-size:15px}#fs-ch{margin-top:6px;gap:4px}#fs-ch span{padding:3px 8px;font-size:12px}}
 @supports (-webkit-touch-callout:none){@media (display-mode:standalone) and (orientation:portrait){#fs-top{padding-top:calc(24px + env(safe-area-inset-top))}.fs-on #toast{top:calc(88px + env(safe-area-inset-top))}}}
 .hidden{display:none}
 </style></head><body>
