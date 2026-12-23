@@ -23,6 +23,7 @@ html{background:var(--navy);scroll-padding-top:calc(90px + env(safe-area-inset-t
 header{position:sticky;top:0;z-index:1100;background-color:var(--navy);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:4px solid var(--red);display:flex;justify-content:space-between;align-items:center}
 /* appli installée sur iPhone : iOS floute le haut du bandeau, on descend le titre et le bouton sous ce flou */
 @supports (-webkit-touch-callout:none){@media (display-mode:standalone){header{padding-top:calc(32px + env(safe-area-inset-top));padding-bottom:10px}html{scroll-padding-top:calc(105px + env(safe-area-inset-top))}}}
+.carte{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:14px;padding:14px 16px;margin:0 0 14px;text-decoration:none;box-shadow:0 3px 10px #0b1c3d33}.carte i{font-style:normal;font-size:28px;line-height:1}.carte span{flex:1;font-size:16px;font-weight:700;line-height:1.3}.carte small{display:block;font-size:13px;font-weight:400;opacity:.8}.carte::after{content:"›";font-size:28px;line-height:1}.carte:active{opacity:.8}
 header h1{font-size:18px;margin:0}header small{opacity:.7}
 main{flex:1 0 auto;width:100%;background:var(--bg);padding:12px max(12px,calc(50% - 478px)) 52px}
 .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px #0001}
@@ -104,7 +105,7 @@ a.btn{display:inline-block;text-decoration:none;padding:11px 14px;margin:4px 6px
  <section class="card"><h2>Le train</h2><div id="compo"></div><div class="grid" id="info"></div></section>
  <section class="card"><h2>Tous les arrêts</h2><ul class="tl" id="tl"></ul></section>
 </div>
-<p style="text-align:center;margin:0 0 12px"><a href="https://mmt.vsct.fr/sites/default/files/swt/COCT/2026-03/Re%CC%81seau%20ferroviaire%20Occitanie%20avr%202025%20-%2050x50cm_police%2031%20Nouveau%20logo.pdf" target="_blank" rel="noopener">🗺️ Carte du réseau ferroviaire Occitanie</a></p>
+<a class="carte" href="https://mmt.vsct.fr/sites/default/files/swt/COCT/2026-03/Re%CC%81seau%20ferroviaire%20Occitanie%20avr%202025%20-%2050x50cm_police%2031%20Nouveau%20logo.pdf" target="_blank" rel="noopener"><i>🗺️</i><span>Carte du réseau Occitanie<small>Toutes les lignes de train, en PDF</small></span></a>
 </div>
 <div id="v-historique" class="hidden"></div>
 <div id="v-aide" class="hidden"><section class="card"><h2>📖 Tout ce que fait l’appli</h2><p style="margin:0 0 10px;font-size:14px;line-height:1.5">Touche un titre pour ouvrir l’explication.</p><input id="aq" type="search" placeholder="Rechercher : retard, billet, GPS…" aria-label="Rechercher une fonction"></section><div id="aideL"></div></div>
@@ -498,7 +499,7 @@ const AIDE=[
  ['Sans réseau','L’appli s’ouvre avec les derniers horaires connus de ton trajet récent. Le fond de carte peut manquer.'],
  ['Installer sur iPhone','Dans Safari : Partager, puis « Sur l’écran d’accueil ».'],
  ['Accès protégé','Un mot de passe est demandé. Il l’est de nouveau après 30 jours ou si tu touches « Déconnexion ».'],
- ['Carte du réseau Occitanie','Le lien en bas de l’onglet Suivi ouvre la carte officielle en PDF.']]]];
+ ['Carte du réseau Occitanie','Le bouton en bas de l’onglet Suivi ouvre la carte officielle en PDF.']]]];
 function renderAide(){const q=nrm($('#aq').value),ok=x=>!q||q.split(' ').every(m=>nrm(x.join(' ')).includes(m));
  $('#aideL').innerHTML=AIDE.map(([t,v,l])=>{const f=l.filter(x=>ok([t,...x]));return f.length?'<section class="card"><h2>'+t+'</h2>'+f.map(x=>'<details'+(q?' open':'')+'><summary>'+x[0]+'</summary><p style="margin:6px 0 2px">'+x[1]+'</p></details>').join('')+'<p style="margin:12px 0 0"><button class="alt" data-v="'+v+'" style="padding:8px 12px;font-size:14px">Ouvrir l’onglet '+({suivi:'Suivi',historique:'Historique',droits:'Mes droits'})[v]+'</button></p></section>':''}).join('')||'<section class="card"><p style="margin:0">Aucune fonction trouvée. Essaie un autre mot.</p></section>'}
 function show(v){for(const x of['suivi','historique','droits','aide'])$('#v-'+x).classList.toggle('hidden',x!==v);

@@ -19,6 +19,7 @@ await c.addInitScript(([k,a])=>{const sub={endpoint:'https://web.push.apple.com/
 const p=await c.newPage(),er=[];p.on('pageerror',e=>er.push(e.message));p.on('dialog',d=>d.accept());
 await p.goto(B+'/login');await p.fill('input[name=password]','test-local');await p.click('button');await p.waitForURL(B+'/*');await wait(800);
 ck('carte des voyages vide',(await p.textContent('#voyL')).includes('Aucun voyage'));
+ck('bouton de la carte',await p.locator('.carte').isVisible()&&await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.locator('.carte').evaluate(e=>e.scrollIntoView({block:'center'}));if(S)await p.screenshot({path:S+'/carte.png'});
 await p.click('#notif');await wait(700);ck('notification de test reçue',got[0]?.kind==='test',await p.textContent('#notifMsg'));
 // voyage futur
 await p.fill('#num','876999');await p.fill('#date',new Date(Date.now()+3*864e5).toISOString().slice(0,10));await p.fill('#gtime','08:12');await p.fill('#gdep','Agde');await p.fill('#garr','Sète');await p.click('#plan');await wait(500);
