@@ -21,6 +21,8 @@ const HTML = String.raw`<!doctype html>
 html{background:var(--navy);scroll-padding-top:calc(90px + env(safe-area-inset-top))}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--navy);color:var(--tx)}
 header{position:sticky;top:0;z-index:1100;background-color:var(--navy);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:4px solid var(--red);display:flex;justify-content:space-between;align-items:center}
+/* appli installée sur iPhone : iOS floute le haut du bandeau, on descend le titre et le bouton sous ce flou */
+@supports (-webkit-touch-callout:none){@media (display-mode:standalone){header{padding-top:calc(32px + env(safe-area-inset-top));padding-bottom:10px}html{scroll-padding-top:calc(105px + env(safe-area-inset-top))}}}
 header h1{font-size:18px;margin:0}header small{opacity:.7}
 main{flex:1 0 auto;width:100%;background:var(--bg);padding:12px max(12px,calc(50% - 478px)) 52px}
 .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px #0001}
