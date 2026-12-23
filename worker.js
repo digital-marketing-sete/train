@@ -13,21 +13,22 @@ const HTML = String.raw`<!doctype html>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Voyage Train">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{--navy:#0b1d3a;--navy2:#14305c;--red:#c8102e;--bg:#f2f4f8;--card:#fff;--tx:#14213d;--mut:#6b778c;--ok:#1a8f4c;--warn:#e07b00;--bad:#c8102e}
-/* iPhone : bandeau collé en haut, bleu autour de la Dynamic Island même en défilant ou en tirant la page */
+/* iPhone : bandeau collé en haut et fond de page bleu, pour que la zone de la Dynamic Island soit bleue.
+   Ne pas remettre « black-translucent » : iOS 26 ajoute alors un voile flou clair en haut. */
 html{background:var(--navy);scroll-padding-top:calc(90px + env(safe-area-inset-top))}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:40px}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--navy);color:var(--tx)}
 header{position:sticky;top:0;z-index:1100;background-color:var(--navy);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:4px solid var(--red);display:flex;justify-content:space-between;align-items:center}
 header h1{font-size:18px;margin:0}header small{opacity:.7}
-main{max-width:980px;margin:0 auto;padding:12px}
+main{flex:1 0 auto;width:100%;background:var(--bg);padding:12px max(12px,calc(50% - 478px)) 52px}
 .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px #0001}
 h2{font-size:15px;margin:0 0 10px;color:var(--navy);text-transform:uppercase;letter-spacing:.04em}
 button,.btn{background:var(--red);color:#fff;border:0;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:600;cursor:pointer}
 button.alt{background:var(--navy2)}
 input{padding:10px;border:1px solid #ccd3df;border-radius:8px;font-size:15px;width:100%}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;height:42px;background:#fff;color:var(--tx);font-family:inherit}input[type=date]::-webkit-date-and-time-value{text-align:left}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
 .drop{border:2px dashed #aab4c6;border-radius:12px;padding:22px;text-align:center;color:var(--mut)}
 #map{height:min(36vh,300px);border-radius:12px}
@@ -758,7 +759,7 @@ async function samePw(env, input) { // comparaison à temps constant
   let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0;
 }
 function shell(body, status = 200) {
-  const h = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="robots" content="noindex"><meta name="theme-color" content="#0b1d3a"><title>Connexion · Mon Voyage Train</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b1d3a;font-family:system-ui,Segoe UI,Roboto,sans-serif;padding:16px}.c{background:#fff;border-radius:16px;padding:26px 22px;width:100%;max-width:380px;text-align:center;border-top:5px solid #c8102e}h1{font-size:20px;color:#0b1d3a;margin:10px 0 4px}p{color:#6b778c;font-size:14px;margin:6px 0 16px}input{width:100%;padding:13px;font-size:17px;border:1px solid #ccd3df;border-radius:10px;margin-bottom:12px}button{width:100%;background:#c8102e;color:#fff;border:0;border-radius:10px;padding:13px;font-size:16px;font-weight:700;cursor:pointer}.e{color:#c8102e;font-weight:600;margin:0 0 12px}</style></head><body><div class="c"><img src="/icon-192.png" width="72" height="72" alt="" style="border-radius:16px">' + body + '</div></body></html>';
+  const h = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex"><meta name="theme-color" content="#0b1d3a"><title>Connexion · Mon Voyage Train</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b1d3a;font-family:system-ui,Segoe UI,Roboto,sans-serif;padding:16px}.c{background:#fff;border-radius:16px;padding:26px 22px;width:100%;max-width:380px;text-align:center;border-top:5px solid #c8102e}h1{font-size:20px;color:#0b1d3a;margin:10px 0 4px}p{color:#6b778c;font-size:14px;margin:6px 0 16px}input{width:100%;padding:13px;font-size:17px;border:1px solid #ccd3df;border-radius:10px;margin-bottom:12px}button{width:100%;background:#c8102e;color:#fff;border:0;border-radius:10px;padding:13px;font-size:16px;font-weight:700;cursor:pointer}.e{color:#c8102e;font-weight:600;margin:0 0 12px}</style></head><body><div class="c"><img src="/icon-192.png" width="72" height="72" alt="" style="border-radius:16px">' + body + '</div></body></html>';
   return new Response(h, { status, headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store" } });
 }
 const loginPage = (msg, status = 200) => shell('<h1>Mon Voyage Train</h1><p>Entre ton mot de passe pour continuer.</p>' + (msg ? '<p class="e">' + msg + '</p>' : '') + '<form method="post" action="/login"><input type="password" name="password" placeholder="Mot de passe" autocomplete="current-password" autofocus required><button type="submit">Se connecter</button></form>', status);
