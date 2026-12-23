@@ -12,5 +12,8 @@
   // APP_PASSWORD est un secret : il reste dans Cloudflare, jamais dans ce dépôt
   "kv_namespaces": [
     { "binding": "TRAIN_KV", "id": "ae023bcdcced461a9b997935281dc81e" }
-  ]
+  ],
+  // Voyages enregistrés, surveillance et notifications (classe « Suivi » dans worker.js)
+  "durable_objects": { "bindings": [{ "name": "SUIVI", "class_name": "Suivi" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Suivi"] }]
 }
