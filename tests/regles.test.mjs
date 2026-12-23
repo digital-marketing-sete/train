@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import crypto from 'node:crypto';import fs from 'node:fs';import vm from 'node:vm';import * as ece from 'http_ece';
 import {trip,feed} from './faux-flux.mjs';import {serveur,page} from './charge.mjs';
 process.env.TZ='Europe/Paris';
-const N=await serveur(),P=page(N.HTML,['cat','pctOf','short','claimText','csvOut','csvIn','IMG','IMGGRP','tripKey','AIDE']);
+const N=await serveur(),P=page(N.HTML,['cat','pctOf','short','claimText','csvOut','csvIn','IMG','IMGGRP','tripKey','AIDE','railLoad','railPath','rkm']);
 const plat=x=>JSON.parse(JSON.stringify(x)),M=60000;
 
 test('la page et le mode hors connexion ont un code valide',()=>{new vm.Script(N.SW)});
@@ -18,6 +18,15 @@ const V1={id:'2026-12-20|876111',date:'2026-12-20',num:'876111',type:'TGV INOUI'
 test('page Aide : chaque fonction a un titre, une explication et un onglet existant',()=>{
   const noms=[];for(const [t,v,l] of P.AIDE){assert.ok(t&&l.length);assert.ok(N.HTML.includes('id="v-'+v+'"'));for(const x of l){assert.equal(x.length,2);assert.ok(x[0]&&x[1].length>20);noms.push(x[0])}}
   assert.equal(new Set(noms).size,noms.length);
+});
+test('tracé des voies : trajets d’Occitanie trouvés, longueur crédible',()=>{
+  const R=P.railLoad(JSON.parse(fs.readFileSync(new URL('../public/img/voies.json',import.meta.url),'utf8')));
+  const G={sete:[43.4128,3.6966],agde:[43.3174,3.4661],beziers:[43.3362,3.2190],narbonne:[43.1903,3.0059],perpignan:[42.6959,2.8794],montpellier:[43.6047,3.8807],nimes:[43.8325,4.3659],toulouse:[43.6112,1.4537],paris:[48.8443,2.3744]};
+  for(const [a,b,min,max] of [['montpellier','sete',26,30],['sete','agde',21,25],['agde','beziers',19,24],['beziers','narbonne',24,29],['narbonne','perpignan',60,68],['nimes','montpellier',48,53],['narbonne','toulouse',145,155],['nimes','paris',650,740]]){
+    const p=P.railPath(R,G[a],G[b]);assert.ok(p,a+' → '+b);let d=0;for(let i=1;i<p.length;i++)d+=P.rkm(p[i-1],p[i]);assert.ok(d>=min&&d<=max,a+' → '+b+' : '+d.toFixed(1)+' km');
+    assert.ok(P.rkm(p[0],G[a])<.7&&P.rkm(p.at(-1),G[b])<.7);
+  }
+  assert.equal(P.railPath(R,[45,-30],[44,-30]),null);
 });
 test('réclamation : texte adapté au train',()=>{
   const t=P.claimText(V1);assert.match(t,/retard de 35 min, train 876111 du 20 décembre 2026/);assert.match(t,/départ prévu à 08:12 et arrivée prévue à 09:00/);assert.match(t,/vers 09:35 au lieu de 09:00/);assert.match(t,/garantie G30/);
