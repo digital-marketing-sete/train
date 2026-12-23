@@ -1,0 +1,12 @@
+{
+  "name": "train-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "unit": "node --test regles.test.mjs",
+    "parcours": "node parcours.mjs",
+    "test": "npm run unit && npm run parcours"
+  },
+  "devDependencies": { "http_ece": "1.2.1", "leaflet": "1.9.4", "miniflare": "4.20260730.0" },
+  "optionalDependencies": { "playwright": "1.63.0" }
+}

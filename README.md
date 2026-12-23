@@ -5,5 +5,6 @@ Application pour suivre mes trains, garder l'historique de mes voyages et conna�
 - `worker.js` : le code de l'application
 - Dans `worker.js`, la classe `Suivi` surveille les voyages enregistrés et envoie les notifications
 - `public/img/` : les illustrations des trains
+- `tests/` : les vérifications automatiques, lancées par GitHub à chaque pull request
 - `wrangler.jsonc` : la configuration Cloudflare
 - Chaque fusion dans `main` est publiée automatiquement sur Cloudflare.
