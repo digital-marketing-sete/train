@@ -4,3 +4,4 @@ Application pour suivre mes trains, garder l'historique de mes voyages et conna√
 
 - `worker.js` : le code de l'application
 - `wrangler.jsonc` : la configuration Cloudflare
+- Chaque fusion dans `main` est publi√©e automatiquement sur Cloudflare.
