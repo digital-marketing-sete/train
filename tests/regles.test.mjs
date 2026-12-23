@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import crypto from 'node:crypto';import fs from 'node:fs';import vm from 'node:vm';import * as ece from 'http_ece';
 import {trip,feed} from './faux-flux.mjs';import {serveur,page} from './charge.mjs';
 process.env.TZ='Europe/Paris';
-const N=await serveur(),P=page(N.HTML,['cat','pctOf','short','claimText','csvOut','csvIn','IMG','IMGGRP','tripKey']);
+const N=await serveur(),P=page(N.HTML,['cat','pctOf','short','claimText','csvOut','csvIn','IMG','IMGGRP','tripKey','AIDE']);
 const plat=x=>JSON.parse(JSON.stringify(x)),M=60000;
 
 test('la page et le mode hors connexion ont un code valide',()=>{new vm.Script(N.SW)});
@@ -15,6 +15,10 @@ test('chaque train de la liste a son image, et l’inverse',()=>{
   const f=fs.readdirSync(new URL('../public/img/',import.meta.url)).filter(x=>x.endsWith('.webp')).map(x=>x.slice(0,-5)).sort();assert.deepEqual(Object.keys(P.IMG).sort(),f);
 });
 const V1={id:'2026-12-20|876111',date:'2026-12-20',num:'876111',type:'TGV INOUI',from:'Agde',to:'Sète; "centre"',dep:Date.parse('2026-12-20T08:12:00+01:00'),arr:Date.parse('2026-12-20T09:00:00+01:00'),arrReal:Date.parse('2026-12-20T09:35:00+01:00'),delay:35,max:40,canceled:false,dist:20,man:true};
+test('page Aide : chaque fonction a un titre, une explication et un onglet existant',()=>{
+  const noms=[];for(const [t,v,l] of P.AIDE){assert.ok(t&&l.length);assert.ok(N.HTML.includes('id="v-'+v+'"'));for(const x of l){assert.equal(x.length,2);assert.ok(x[0]&&x[1].length>20);noms.push(x[0])}}
+  assert.equal(new Set(noms).size,noms.length);
+});
 test('réclamation : texte adapté au train',()=>{
   const t=P.claimText(V1);assert.match(t,/retard de 35 min, train 876111 du 20 décembre 2026/);assert.match(t,/départ prévu à 08:12 et arrivée prévue à 09:00/);assert.match(t,/vers 09:35 au lieu de 09:00/);assert.match(t,/garantie G30/);
   assert.match(P.claimText({...V1,type:'TER liO'}),/geste commercial/);assert.doesNotMatch(P.claimText({...V1,type:'TER liO'}),/G30|2021\/782/);
