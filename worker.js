@@ -224,6 +224,7 @@ function parse(t){
  const all=[...new Set([...T.matchAll(/train\s+(?:[lLiI1][iIlL1][oO0]\s*)?(?:n°\s*)?(\d{3,6})/gi)].map(x=>x[1]))];
  if(!all.length&&n)all.push(n);
  if(all.length)$('#num').value=all.join(' + ');if(d)$('#date').value=d;if(v||p)$('#seat').value=(v?v[1]:'?')+' / '+(p?p[1]:'?');
+ J.scan=all.length?tripKey(all,$('#date').value):'?'; // « ? » : numéro illisible, le billet vaut pour le prochain numéro saisi
  J.family=/\bZOU\b/i.test(T)?'zou':/\bli[oO0]\b|Occitanie/i.test(T)?'lio':/R[ée]gion\s*Sud|PACA|Provence/i.test(T)?'tersud':/\bNOMAD\b/i.test(T)?'nomad':/OUIGO\s+Train\s+Classique/i.test(T)?'ouigoclassique':/INTERCIT[ÉE]S?\s+de\s+nuit/i.test(T)?'nuit':/INTERCIT/i.test(T)?'inter':/LYRIA/i.test(T)?'lyria':/EUROSTAR|THALYS/i.test(T)?'eurostar':/FRECCIAROSSA/i.test(T)?'frecciarossa':/\bAVLO\b/i.test(T)?'avlo':/\bRENFE\b/i.test(T)?'ave':'';
  J.ticketType=/TGV\s*INOUI/i.test(T)?'TGV INOUI':/OUIGO/i.test(T)?'OUIGO':/INTERCIT/i.test(T)?'INTERCITES':J.family==='lio'?'TER liO':(/\bTER\b|\bZOU\b/i.test(T)||J.family==='zou'||J.family==='tersud'||J.family==='nomad')?'TER':/TGV/i.test(T)?'TGV':'';
  $('#ocr').textContent=n?'Billet lu ✔ train '+all.join(' + ')+(hh.length>1?' · '+hh[0]+' → '+hh[1]:'')+(st?' · '+st[1].trim()+' ➜ '+st[2].trim():'')+' · suivi en cours de lancement (tu peux corriger les champs puis relancer).':'Numéro de train non trouvé : saisis-le à la main.';
@@ -244,7 +245,15 @@ function fillSel(I){const o=S.map((s,i)=>'<option value="'+i+'">'+s.name+' · '+
 const gc=JSON.parse(localStorage.getItem('gares')||'{}');let retry=null,UP=Date.now(),wl=null;
 async function gare(u){if(!u)return{};if(gc[u]&&gc[u].lat!=null)return gc[u];try{const r=await(await fetch('/api/gare?uic='+u)).json();if(r.name){gc[u]=r;localStorage.setItem('gares',JSON.stringify(gc))}return r}catch(e){return{}}}
 async function fetchTrip(num){num=num||J.num;const r=await fetch('/api/train?num='+encodeURIComponent(num)+'&date='+J.date),j=await r.json();if(j.error)throw new Error(j.error);return(j.trips||[])[0]}
-function build(t){J.canceled=!!t.canceled;J.mode=t.route||'';J.headsign=J.num;J.type=J.ticketType||t.kind||(nn(J.num).length>=5?'TER':'');J.compo=t.compo||null;
+// choix manuel du train (image et type) : mémorisé par voyage (date + numéro), jamais repris pour un autre voyage
+const tripKey=(n,d)=>n.map(nn).join('+')+'|'+d;
+function picks(){try{return JSON.parse(localStorage.getItem('picks')||'{}')||{}}catch(e){return{}}}
+function pickSet(v){const a=picks(),id=J.date+'|'+nn(J.num);a[id]={...a[id],...v,ts:Date.now()};
+ try{localStorage.setItem('picks',JSON.stringify(Object.fromEntries(Object.entries(a).sort((x,y)=>y[1].ts-x[1].ts).slice(0,50))))}catch(e){}pickLoad()}
+function pickLoad(){const v=picks()[J.date+'|'+nn(J.num)]||{};J.imgKey=v.k||'';J.man=v.t||''}
+// infos lues sur un billet : valables seulement pour ce billet
+function scanCheck(){if(J.scan==='?')J.scan=tripKey(J.nums||[],J.date);if(J.scan!==tripKey(J.nums||[],J.date)){J.family='';J.ticketType='';J.scan=''}}
+function build(t){pickLoad();J.canceled=!!t.canceled;J.mode=t.route||'';J.headsign=J.num;J.type=J.man||J.ticketType||t.kind||(nn(J.num).length>=5?'TER':'');J.compo=t.compo||null;
  S=t.stops.filter(s=>s.arr).map(s=>{const g=gc[s.uic]||{};return{id:s.id,skipped:s.skipped,uic:s.uic,name:g.name||('Gare '+(s.uic||'?')),lat:g.lat,lon:g.lon,arr:s.arr,dep:s.dep,bArr:s.arr-s.dArr*1000,bDep:s.dep-s.dDep*1000,dArr:Math.round(s.dArr/60),dDep:Math.round(s.dDep/60)}});autoType()}
 async function stops(t){await Promise.all(t.stops.map(s=>gare(s.uic)))}
 // correspondance avec le train suivant du billet
@@ -265,7 +274,7 @@ async function load(){
  const date=$('#date').value;$('#err').textContent='';clearTimeout(retry);
  const nums=$('#num').value.split(/[^0-9]+/).filter(x=>x.length>=3);
  if(!nums.length||!date){$('#err').textContent='Renseigne le numéro et la date.';return}
- J={...J,nums,date,dis:[],live:[]};
+ J={...J,nums,date,dis:[],live:[]};scanCheck();
  try{let t=null;for(let k=0;k<nums.length&&!t;k++){J.k=k;J.num=nums[k];t=await fetchTrip()}
   if(!t){$('#err').textContent='Train pas encore dans le flux (il apparaît environ 1 h avant son passage). Nouvel essai chaque minute…';retry=setTimeout(load,60000);return}
   await stops(t);build(t);
@@ -378,7 +387,7 @@ function upHist(){if(!S.length||!J.num)return;const I=ix(),F=S[I.a],L=S[I.b];let
  histPut({id:J.date+'|'+J.num,date:J.date,num:J.num,type:J.type||'',from:F.name,to:L.name,dep:F.bDep,arr:L.bArr,arrReal:L.arr,delay:L.dArr,canceled:!!J.canceled,dist:Math.round(dist),ts:Date.now()})}
 function cancelNoStops(date){$('#err').textContent='Ce train est signalé comme SUPPRIMÉ. Consulte l’onglet « Mes droits ».';
  histPut({id:date+'|'+J.num,date,num:J.num,type:J.type||J.ticketType||'',from:$('#gdep').value,to:$('#garr').value,canceled:true,delay:0,ts:Date.now()});
- alertUser(short(cat(J.ticketType),0,true));$('#rc').checked=true;if(J.ticketType&&cat(J.ticketType)!=='autre')$('#rt').value=cat(J.ticketType);show('droits')}
+ alertUser(short(cat(J.type),0,true));$('#rc').checked=true;if(cat(J.type)!=='autre')$('#rt').value=cat(J.type);show('droits')}
 function renderHist(){const h=histGet(),el=$('#v-historique'),dn=h.filter(x=>!x.canceled),tk=h.reduce((a,x)=>a+(x.dist||0),0),late=dn.filter(x=>(x.delay||0)>=5).length;
  let o='<section class="card"><h2>🕘 Mes voyages</h2>';
  if(!h.length)o+='<p>Aucun voyage enregistré pour l’instant. Chaque train suivi est ajouté ici automatiquement.</p>';
@@ -460,12 +469,12 @@ function regionOf(st){const v={occ:0,paca:0};
   for(const k in REGREF)for(const r of REGREF[k]){const d=Math.hypot(s.lat-r[0],(s.lon-r[1])*0.73);if(d<bd){bd=d;bk=k}}
   if(bk)v[bk]++}
  return v.occ>v.paca?'occ':v.paca>v.occ?'paca':''}
-function autoType(){J.region=regionOf(S);if(!J.ticketType&&/^TER$/i.test(J.type)&&J.region==='occ')J.type='TER liO'}
+function autoType(){J.region=regionOf(S);if(!J.man&&!J.ticketType&&/^TER$/i.test(J.type)&&J.region==='occ')J.type='TER liO'}
 // image : choix manuel, sinon billet, sinon type et région détectés d'après le numéro ; vide si aucune illustration ne correspond
 function imgKey(){const m=IMGOLD[J.imgKey]||J.imgKey;if(m&&IMG[m])return m;const f=IMGOLD[J.family]||J.family||'',t=(J.type||'').toUpperCase();
  if(IMG[f])return f;if(cat(J.type)==='lio')return'lio';if(/OUIGO/.test(t))return'ouigo';if(/INTERCIT/.test(t))return'inter';if(/LYRIA/.test(t))return'lyria';if(/INOUI|^TGV/.test(t))return'inoui';
  if(/^TER$/.test(t)&&J.region==='paca')return'zou';return''}
-function applyImg(k){const t=IMG[k][1];J.imgKey=k;J.ticketType=t==='TER?'?(cat(J.type)==='lio'?'TER liO':'TER'):t;J.type=J.ticketType;save();draw(true)}
+function applyImg(k){const t=IMG[k][1];pickSet({k,t:t==='TER?'?(cat(J.type)==='lio'?'TER liO':'TER'):t});J.type=J.man;save();draw(true)}
 function pickSel(label){return'<select id="cpick" aria-label="Choisir le train" style="width:auto;max-width:100%;padding:6px"><option value="">'+label+'</option>'+Object.keys(IMGGRP).map(g=>'<optgroup label="'+esc(g)+'">'+Object.keys(IMGGRP[g]).map(k=>'<option value="'+k+'">'+esc(IMG[k][0])+'</option>').join('')+'</optgroup>').join('')+'</select>'}
 function picHtml(c){const k=imgKey();
  if(c&&c.img)return'<div style="margin-bottom:8px"><img src="'+c.img+'" alt="Photo du train" style="width:min(100%,220px);border-radius:10px;background:#0f1426"><p style="margin:2px 0;font-size:12px;color:var(--mut)">Photo issue de ta capture</p></div>';
@@ -582,11 +591,11 @@ $('#sarr').onchange=()=>{M.b=S[+$('#sarr').value].id;draw(true)};
 (()=>{const x=new Date();$('#date').value=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')})();
 try{const c=JSON.parse(localStorage.getItem('last')||'null');
  if(c&&c.S&&c.S.length&&Date.now()-c.ts<6*3600000&&c.S[c.S.length-1].arr>Date.now()-3600000){
-  J=c.J;S=c.S;M.a=c.M.a;M.b=c.M.b;UP=c.ts;$('#num').value=J.nums.join(' + ');$('#date').value=J.date;
+  J=c.J;S=c.S;scanCheck();pickLoad();M.a=c.M.a;M.b=c.M.b;UP=c.ts;$('#num').value=J.nums.join(' + ');$('#date').value=J.date;
   $('#trip').classList.remove('hidden');draw();timer=setInterval(refresh,60000);window._tk=setInterval(tick,1000);awake()}}catch(e){}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 document.querySelectorAll('#gpick button').forEach(b=>b.onclick=()=>guide(b.dataset.g));
-$('#rtype').onchange=()=>{const v=$('#rtype').value;if(!v)return;J.ticketType={tgv:'TGV INOUI',ouigo:'OUIGO',lio:'TER liO',ter:'TER'}[v];J.type=J.ticketType;save();draw(true)};
+$('#rtype').onchange=()=>{const v=$('#rtype').value;if(!v)return;pickSet({t:{tgv:'TGV INOUI',ouigo:'OUIGO',lio:'TER liO',ter:'TER'}[v]});J.type=J.man;save();draw(true)};
 $('#cfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)compoStart(f)};
 $('#cform').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sv)b.classList.toggle('on');else if(b.id==='cf-save')compoSave();else if(b.id==='cf-cancel')$('#cform').classList.add('hidden')});
 $('#compo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='cre')$('#cfile').click();if(b.id==='cdel'&&confirm('Supprimer la composition enregistrée ?')){const n=nn(J.num);try{localStorage.removeItem('compo:'+n)}catch(x){}fetch('/api/compo?num='+n,{method:'DELETE'}).catch(()=>{});J.compo=null;draw(true);save()}});
