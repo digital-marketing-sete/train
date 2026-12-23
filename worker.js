@@ -61,6 +61,30 @@ a.btn{display:inline-block;text-decoration:none;padding:11px 14px;margin:4px 6px
 .chip{background:#fff;color:var(--navy);border:2px solid #ccd3df;padding:8px 10px;margin:3px 4px 3px 0;font-size:14px}.chip.on{border-color:var(--red);background:#fff4f6}
 .disc{font-size:11px;color:var(--mut);text-align:center;margin-top:16px}
 .tpic{display:block;width:100%;max-width:620px;height:auto;margin:2px auto 8px}.tpic.cut{-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
+/* plein écran : plan seul (.plan) ou mode voyage */
+#toast{z-index:1300}
+#mapbox{position:relative}#mapbox>button{position:absolute;right:10px;top:10px;z-index:500;background:#fff;color:var(--navy);padding:9px 12px;font-size:14px;box-shadow:0 1px 6px #0005}
+html.fs-on,html.fs-on body{overflow:hidden}
+#fs{position:fixed;inset:0;z-index:1200;background:var(--navy);display:flex;flex-direction:column;color:var(--tx)}#fs.hidden{display:none}
+#fs-top{display:flex;align-items:center;gap:8px;color:#fff;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left))}
+#fs-top>div{flex:1;min-width:0}#fs-top b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fs-top small{display:block;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fs-top button{flex:none;width:44px;height:44px;padding:0;font-size:19px;background:#ffffff1f}
+#fs-main{flex:1;min-height:0;display:flex;flex-direction:column}
+#fs-map{flex:1;min-height:0;position:relative;background:#dfe5ee}#fs-map #map{height:100%;border-radius:0}
+#fs-no{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--mut)}
+#fs-no.hidden{display:none}.fs-on #toast{bottom:auto;top:calc(72px + env(safe-area-inset-top))}
+#fs-btn{position:absolute;right:10px;bottom:24px;z-index:500;display:flex;flex-direction:column;gap:8px;align-items:flex-end}#fs-btn button{background:#fff;color:var(--navy);padding:10px 12px;font-size:14px;box-shadow:0 1px 6px #0005}#fs-btn button.on{background:#1a73e8;color:#fff}
+#fs-pan{background:var(--card);padding:10px calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+.plan #fs-pan{display:none}
+#fs-al{background:#fff7e6;border-left:4px solid var(--warn);border-radius:8px;padding:7px 10px;font-size:14px;line-height:1.35;margin-bottom:8px}
+#fs-2{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;text-align:center}#fs-2 small{display:block;color:var(--mut);font-size:12px}#fs-2 b{display:block;font-size:42px;line-height:1.05;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}#fs-2 #fs-r{font-size:30px;line-height:44px;white-space:nowrap}
+#fs-bar{height:8px;border-radius:9px;background:#dfe5ee;margin:10px 0 4px;overflow:hidden}#fs-bar i{display:block;height:100%;width:0;background:var(--red)}
+.fs-l{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut)}.fs-l span:last-child{text-align:right}
+#fs-nx{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:8px 10px;margin:8px 0 0}#fs-nx small{display:block;color:var(--mut);font-size:12px}#fs-nx b{font-size:17px}#fs-nx>div:last-child{text-align:right;flex:none}
+#fs-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#fs-ch span{background:var(--bg);border-radius:20px;padding:5px 10px;font-size:13px;font-weight:600}#fs-ch .w{background:#fff0e0;color:#a35400}
+@media (max-height:600px) and (orientation:portrait){#fs-2 b{font-size:32px}#fs-2 #fs-r{font-size:24px;line-height:34px}#fs-ch span{padding:3px 8px;font-size:12px}}
+@media (orientation:landscape){#fs-main{flex-direction:row}#fs-pan{width:46%;max-width:480px;overflow:auto;padding-left:14px}#fs-map{min-width:0}}
+@supports (-webkit-touch-callout:none){@media (display-mode:standalone) and (orientation:portrait){#fs-top{padding-top:calc(24px + env(safe-area-inset-top))}.fs-on #toast{top:calc(88px + env(safe-area-inset-top))}}}
 .hidden{display:none}
 </style></head><body>
 <header style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><h1>🚆 Mon Voyage Train</h1><small>suivi de trajet · <a href="/logout" style="color:#fff">Déconnexion</a></small></div><button id="snd" type="button" style="flex:none;background:transparent;color:#fff;border:1px solid #ffffff80;padding:9px 12px;font-size:14px;white-space:nowrap">🔊 Son activé</button></header>
@@ -97,10 +121,10 @@ a.btn{display:inline-block;text-decoration:none;padding:11px 14px;margin:4px 6px
  <section class="card hidden" id="rights" style="border-left:5px solid var(--warn)"><h2>⚖️ Tes droits</h2><div id="rightsB"></div><p style="margin:8px 0 0;font-size:13px">Type de train incorrect ? <select id="rtype" style="width:auto"><option value="">Choisir…</option><option value="tgv">TGV INOUI / Intercités</option><option value="ouigo">OUIGO</option><option value="lio">TER liO (Occitanie)</option><option value="ter">Autre TER ou autre train</option></select></p><p style="margin:8px 0 0"><button class="alt" id="seeR">Voir le détail</button></p></section>
  <section class="card hidden" id="connc"><h2>Correspondance</h2><div id="conn"></div></section>
  <section class="card hidden" id="disc"><h2>Perturbations</h2><div id="dis"></div></section>
- <section class="card"><div id="map"></div><p id="mapmsg" style="font-size:12px;color:var(--mut);margin:6px 0 0"></p>
+ <section class="card"><div id="mapbox"><div id="map"></div><button type="button" id="mapfs">⛶ Plein écran</button></div><p id="mapmsg" style="font-size:12px;color:var(--mut);margin:6px 0 0"></p>
   <div class="dash"><div class="speed"><div class="n" id="spd">–</div><small id="spdSrc">km/h</small></div>
    <div class="remain"><small>Temps restant</small><div class="r" id="remain">–</div><div class="at" id="arrAt"></div></div></div>
-  <p style="margin:10px 0 0"><button class="alt" id="gps">📡 Je suis dans le train (GPS)</button></p></section>
+  <p style="margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px"><button id="voyfs">🚄 Mode voyage</button><button class="alt" id="gps">📡 Je suis dans le train (GPS)</button></p></section>
  <section class="card"><h2>Mon trajet</h2><div class="row"><div><small>Je monte à</small><select id="sdep"></select></div><div><small>Je descends à</small><select id="sarr"></select></div></div></section>
  <section class="card"><h2>Le train</h2><div id="compo"></div><div class="grid" id="info"></div></section>
  <section class="card"><h2>Tous les arrêts</h2><ul class="tl" id="tl"></ul></section>
@@ -179,7 +203,15 @@ a.btn{display:inline-block;text-decoration:none;padding:11px 14px;margin:4px 6px
 </div>
 <p class="disc">Application indépendante, non affiliée à la SNCF. Données : Open Data SNCF (flux temps réel GTFS-RT, trains des ~60 prochaines minutes). Vitesse réelle uniquement via le GPS de ton téléphone ; sinon estimation d'après les horaires.</p>
 </main>
-<div id="toast"></div>
+<div id="fs" class="hidden" role="dialog" aria-label="Plein écran">
+ <div id="fs-top"><div><b id="fs-t"></b><small id="fs-s"></small></div><button type="button" id="fs-m"></button><button type="button" id="fs-snd"></button><button type="button" id="fs-x" title="Quitter le plein écran" aria-label="Quitter le plein écran">✕</button></div>
+ <div id="fs-main"><div id="fs-map"><div id="fs-no">Plan indisponible hors connexion.</div><div id="fs-btn"><button type="button" id="fs-g">📡 GPS</button><button type="button" id="fs-c"></button></div></div>
+ <div id="fs-pan"><div id="fs-al" class="hidden"></div>
+  <div id="fs-2"><div><small id="fs-vs">km/h</small><b id="fs-v">–</b></div><div><small id="fs-rl">Temps restant</small><b id="fs-r">–</b></div></div>
+  <div id="fs-bar"><i></i></div><div class="fs-l"><span id="fs-a"></span><span id="fs-b"></span></div>
+  <div id="fs-nx"></div><div id="fs-ch"></div></div></div>
+</div>
+<div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
@@ -191,13 +223,13 @@ const MOIS=['janvier','février','fevrier','mars','avril','mai','juin','juillet'
 const COMPO={'TGV INOUI':'≈ 8 voitures par rame (jusqu’à 16 en double rame)','OUIGO':'≈ 8 voitures Duplex (jusqu’à 16 en double rame)','INTERCITES':'Composition variable (5 à 12 voitures)','TER':'Composition variable (1 à 3 éléments)','TGV':'≈ 8 voitures par rame (jusqu’à 16)'};
 let map,line,trainM,meM,S=[],J={},prev=null,watchId=null,gpsOn=false,gpsSpeed=null,timer=null;
 
-function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',9000)}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',9000)}
 function pushLive(m){J.live=(J.live||[]).concat({t:Date.now(),m}).slice(-4);renderLive();try{save()}catch(e){}}
 function renderLive(){const l=J.live||[];$('#live').classList.toggle('hidden',!l.length);
  $('#live').innerHTML=l.slice().reverse().map((x,i)=>'<p'+(i?' style="opacity:.6"':'')+'><b>'+hm(x.t)+'</b> · '+x.m+'</p>').join('')}
 // son des alertes (voix + notifications) : choix gardé sur l'appareil
 let muted=false;try{muted=localStorage.getItem('muet')==='1'}catch(e){}
-function sndShow(){const b=$('#snd');b.textContent=muted?'🔇 Son coupé':'🔊 Son activé';b.title=muted?'Toucher pour activer le son':'Toucher pour couper le son';b.style.opacity=muted?'.75':'1'}
+function sndShow(){const b=$('#snd');b.textContent=muted?'🔇 Son coupé':'🔊 Son activé';b.title=muted?'Toucher pour activer le son':'Toucher pour couper le son';b.style.opacity=muted?'.75':'1';const f=$('#fs-snd');f.textContent=muted?'🔇':'🔊';f.title=b.title;f.setAttribute('aria-label',b.title)}
 $('#snd').onclick=()=>{muted=!muted;try{localStorage.setItem('muet',muted?'1':'0');if(muted)speechSynthesis.cancel()}catch(e){}sndShow();toast(muted?'Son coupé : les alertes restent affichées à l’écran.':'Son activé : les alertes seront lues à voix haute.')};
 sndShow();
 function alertUser(m){pushLive(m);toast(m);try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
@@ -468,6 +500,8 @@ const AIDE=[
  ['Horaires en temps réel','Départ, arrivée, retard et prochain arrêt, mis à jour chaque minute. Le train apparaît environ 1 h avant son passage.'],
  ['Temps restant','Le temps qu’il reste avant ta gare d’arrivée, avec l’heure prévue.'],
  ['Plan','La ligne, les gares et la position estimée du train.'],
+ ['Plan en plein écran','Le bouton « Plein écran » sur le plan l’agrandit. « Suivre le train » garde le train au centre.'],
+ ['Mode voyage','Tout ton trajet sur un seul écran : plan, vitesse, temps restant, prochain arrêt, distance, place et correspondance. Les alertes s’y affichent aussi. La croix ou le retour ferme le plein écran.'],
  ['Vitesse et GPS','La vitesse est estimée d’après les horaires. Touche « Je suis dans le train (GPS) » pour voir ta vitesse réelle et ta position.'],
  ['Mon trajet','Choisis où tu montes et où tu descends : tout est recalculé pour ces gares.'],
  ['Tous les arrêts','La liste complète, avec l’heure et le retard de chaque gare, et les arrêts non desservis.'],
@@ -648,6 +682,7 @@ function draw(soft){
  const cs=document.activeElement;if(!(cs&&cs.id==='cpick'))$('#compo').innerHTML=picHtml(J.compo)+compoHtml(J.compo);
  fillSel(I);if(!soft||!map)drawMap();tick();
 }
+function mapFit(){if(!map)return;map.invalidateSize();if(fsMode&&fsFol){fsCenter();return}const pts=S.filter(s=>s.lat).map(s=>[s.lat,s.lon]);if(pts.length)map.fitBounds(pts,{padding:[20,20],animate:false})}
 function drawMap(){
  if(typeof L==='undefined'){$('#mapmsg').textContent='Plan indisponible hors connexion.';return}
  if(!map){map=L.map('map',{zoomControl:false}).setView([46.6,2.5],5);L.control.zoom({zoomInTitle:'Zoom avant',zoomOutTitle:'Zoom arrière'}).addTo(map);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map)}
@@ -655,9 +690,48 @@ function drawMap(){
  if(!pts.length){$('#mapmsg').textContent='Positions des gares introuvables : le tracé de la ligne est impossible. Active le GPS pour te voir sur le plan.';return}
  $('#mapmsg').textContent='';
  line=L.layerGroup([L.polyline(pts,{color:'#0b1d3a',weight:5}),...S.filter(s=>s.lat).map((s,i)=>L.circleMarker([s.lat,s.lon],{radius:i%(S.length-1)?4:7,color:'#c8102e',fillColor:'#fff',fillOpacity:1}).bindTooltip(s.name))]).addTo(map);
- map.invalidateSize();map.fitBounds(pts,{padding:[20,20]});setTimeout(()=>{map.invalidateSize();map.fitBounds(pts,{padding:[20,20]})},300);
+ mapFit();setTimeout(mapFit,300);
  if(!trainM)trainM=L.marker(pts[0],{icon:L.divIcon({html:'<div style="font-size:26px">🚆</div>',className:'',iconSize:[28,28]})}).addTo(map);
 }
+// ---------- Plein écran : plan seul ou mode voyage ----------
+let fsMode='',fsFol=false,fsPos=null;
+function fsCenter(){const p=gpsOn&&meM?meM.getLatLng():fsPos&&isFinite(fsPos.lat)?[fsPos.lat,fsPos.lon]:null;if(p)map.setView(p,Math.max(map.getZoom(),11),{animate:false})}
+function fsBtns(){const m=$('#fs-m');m.textContent=fsMode==='plan'?'🚄':'🗺️';m.title=fsMode==='plan'?'Mode voyage':'Plan seul';m.setAttribute('aria-label',m.title);$('#fs-c').textContent=fsFol?'↔️ Toute la ligne':'🎯 Suivre le train'}
+function fsSet(m){fsMode=m;$('#fs').className=m==='plan'?'plan':'';fsBtns();tick();setTimeout(mapFit,60)}
+function fsOpen(m){if(fsMode||!S.length)return;$('#fs-map').prepend($('#map'));$('#fs-no').classList.toggle('hidden',!!map);document.documentElement.classList.add('fs-on');fsFol=m==='voy';fsSet(m);
+ try{history.pushState({fs:1},'')}catch(e){}
+ // iPhone : pas de vrai plein écran possible pour une page, l'écran de l'appli suffit
+ try{const q=document.documentElement.requestFullscreen;if(q&&matchMedia('(pointer:coarse)').matches)q.call(document.documentElement).catch(()=>{})}catch(e){}
+ awake();$('#fs-x').focus({preventScroll:true})}
+function fsClose(back){if(!fsMode)return;fsMode='';fsFol=false;$('#fs').className='hidden';document.documentElement.classList.remove('fs-on');$('#mapbox').prepend($('#map'));
+ try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+ if(!back&&history.state&&history.state.fs)history.back();setTimeout(mapFit,60)}
+function fsTick(n,pos,st,v){fsPos=pos;if(!fsMode)return;const I=ix(),F=S[I.a],L=S[I.b],av=n<F.dep,fin=n>=L.arr,set=(k,t)=>{const e=$(k);if(e.textContent!==t)e.textContent=t},html=(k,t)=>{const e=$(k);if(e._h!==t){e._h=t;e.innerHTML=t}};
+ const f=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<1?'< 1 min':m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min'};
+ set('#fs-t',F.name+' ➜ '+L.name);set('#fs-s',hm(n)+' · Train '+J.headsign+' · '+(J.canceled?'SUPPRIMÉ':st[0].toLowerCase())+(n-UP>=180000?' · données d’il y a '+Math.floor((n-UP)/60000)+' min':''));
+ $('#fs-g').classList.toggle('on',gpsOn);set('#fs-g',gpsOn?'📡 GPS actif':'📡 GPS');
+ if(map&&fsFol)fsCenter();if(fsMode==='plan')return;
+ const gps=gpsOn&&gpsSpeed!==null;set('#fs-v',gps?String(Math.round(gpsSpeed)):v===null?'–':String(v));set('#fs-vs',gps?'km/h · GPS réel':'km/h · estimée');
+ set('#fs-rl',av?'Départ dans':'Temps restant');set('#fs-r',fin?'Arrivé':f((av?F.dep:L.arr)-n));
+ $('#fs-bar i').style.width=(av?0:fin?100:Math.round((n-F.dep)/(L.arr-F.dep)*1000)/10)+'%';
+ set('#fs-a',hm(F.dep)+' '+F.name);set('#fs-b',hm(L.arr)+(L.dArr>0?' (+'+L.dArr+') ':' ')+L.name);
+ let k=av?I.a:S.findIndex((s,i)=>i>I.a&&!s.skipped&&s.arr>n);if(k<0||k>I.b)k=I.b;const X=S[k],t=av?X.dep:X.arr,d=av?X.dDep:X.dArr;
+ html('#fs-nx','<div><small>'+(fin?'Terminé':av?'Tu montes à':k===I.b?'Tu descends à':'Prochain arrêt')+'</small><b>'+esc(X.name)+'</b></div><div><b>'+hm(t)+'</b> '+badge(d)+(fin?'':'<small>dans '+f(t-n)+'</small>')+'</div>');
+ // distance restante : du train (ou du GPS) au prochain arrêt, puis d'arrêt en arrêt
+ let r=0;if(!fin){const g=gpsOn&&meM?meM.getLatLng():null,me=g?{lat:g.lat,lon:g.lng}:pos;r=av?0:km(me,X);for(let i=k+1;i<=I.b;i++){const y=km(S[i-1],S[i]);if(y===y)r+=y}}
+ const nb=S.filter((s,i)=>i>=(av?I.a+1:k)&&i<=I.b&&!s.skipped).length,c=[];
+ if(J.canceled)c.push(['⛔ Train supprimé',1]);if(!fin&&r>0)c.push(['📏 '+Math.round(r)+' km restants']);if(!fin)c.push([nb>1?'🚉 Descente dans '+nb+' arrêts':'🚉 Descente au prochain arrêt']);
+ if($('#seat').value.trim())c.push(['💺 '+$('#seat').value.trim()]);
+ if(J.cn&&!J.cn.miss)c.push(['🔁 '+(J.cn.margin<=0?'Correspondance ratée':J.cn.margin+' min pour changer')+' à '+J.cn.name,J.cn.margin<4]);
+ const w=(J.alerts||[]).map(a=>a.cause).find(Boolean);if(w)c.push(['⚠️ '+String(w).replace(/<[^>]*>/g,''),1]);
+ if(navigator.onLine===false)c.push(['📶 Pas de réseau',1]);
+ html('#fs-ch',c.map(x=>'<span'+(x[1]?' class="w"':'')+'>'+esc(x[0])+'</span>').join(''));
+ const a=(J.live||[]).slice(-1)[0],on=a&&n-a.t<600000;$('#fs-al').classList.toggle('hidden',!on);if(on)html('#fs-al','🔔 <b>'+hm(a.t)+'</b> · '+esc(a.m))}
+$('#mapfs').onclick=()=>fsOpen('plan');$('#voyfs').onclick=()=>fsOpen('voy');$('#fs-x').onclick=()=>fsClose();
+$('#fs-m').onclick=()=>{const m=fsMode==='plan'?'voy':'plan';fsFol=m==='voy';fsSet(m)};$('#fs-snd').onclick=()=>$('#snd').click();$('#fs-g').onclick=()=>{$('#gps').click();tick()};
+$('#fs-c').onclick=()=>{fsFol=!fsFol;fsBtns();mapFit()};
+$('#fs-map').addEventListener('pointermove',e=>{if(fsFol&&e.buttons&&e.target.closest('#map')){fsFol=false;fsBtns()}});
+window.addEventListener('popstate',()=>fsClose(true));document.addEventListener('keydown',e=>{if(e.key==='Escape')fsClose()});
 function tick(){
  if(!S.length)return;const n=Date.now(),I=ix(),F=S[I.a],L=S[I.b];let st,txt,pos,v=null;
  if(n<F.dep){const m=Math.round((F.dep-n)/60000);st=['AVANT DÉPART','grey'];txt='Départ dans '+(m>=60?Math.floor(m/60)+' h '+m%60+' min':m+' min')+(F.dDep>0?' · retard de '+F.dDep+' min':' · à l’heure');pos=F}
@@ -676,6 +750,7 @@ function tick(){
   $('#arrAt').textContent=L.arr<=n?L.name:'Arrivée à '+hm(L.arr)+' · '+L.name}
  if(gpsOn&&gpsSpeed!==null){$('#spd').textContent=Math.round(gpsSpeed);$('#spdSrc').textContent='km/h · GPS réel'}
  else{$('#spd').textContent=v===null?'–':v;$('#spdSrc').textContent='km/h · estimée d’après les horaires'}
+ fsTick(n,pos,st,v);
  const nx=nextIdx();$('#tl').innerHTML=S.map((s,i)=>'<li class="'+(s.dep<n?'done':i===nx?'next':'')+(i<I.a||i>I.b?' out':'')+'"><div class="t"><b>'+hm(s.arr)+'</b>'+(s.dArr>0?'<s>prévu '+hm(s.bArr)+'</s>':'')+'</div><div style="flex:1">'+s.name+(i===I.a?' <span class="badge ok">Je monte</span>':i===I.b?' <span class="badge bad">Je descends</span>':'')+(s.skipped?' <span class="badge bad">non desservi</span>':'')+cinfo(s)+'</div><div>'+badge(s.dArr)+'</div></li>').join('');
 }
 
@@ -685,8 +760,9 @@ $('#gps').onclick=()=>{
  if(!navigator.geolocation){toast('GPS indisponible');return}
  gpsOn=true;$('#gps').textContent='📡 GPS actif (toucher pour arrêter)';
  watchId=navigator.geolocation.watchPosition(p=>{gpsSpeed=p.coords.speed==null?null:p.coords.speed*3.6;
+  if(!map){tick();return}
   if(!meM){meM=L.circleMarker([p.coords.latitude,p.coords.longitude],{radius:8,color:'#fff',fillColor:'#1a73e8',fillOpacity:1,weight:3}).addTo(map);if(!S.some(x=>x.lat))map.setView([p.coords.latitude,p.coords.longitude],12)}
-  meM.setLatLng([p.coords.latitude,p.coords.longitude]);tick()},e=>toast('GPS refusé : '+e.message),{enableHighAccuracy:true,maximumAge:1000});
+  meM.setLatLng([p.coords.latitude,p.coords.longitude]);tick()},e=>{toast(e.code===1?'GPS refusé : autorise la position dans les réglages du téléphone.':'GPS : signal introuvable pour l’instant.');if(e.code===1&&gpsOn)$('#gps').click()},{enableHighAccuracy:true,maximumAge:1000});
 };
 // ---------- Voyages enregistrés et notifications (même appli fermée) ----------
 let VOY={trips:[],key:''},pushOn=false,voySig='';
@@ -733,7 +809,7 @@ function net(){$('#off').classList.toggle('hidden',navigator.onLine!==false)}
 window.addEventListener('offline',net);window.addEventListener('online',()=>{net();if(S.length)refresh();voySync()});net();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(S.length&&Date.now()-UP>60000)refresh();voySync()}});
 $('#go').onclick=load;
-window.addEventListener('resize',()=>{if(map)map.invalidateSize()});
+window.addEventListener('resize',()=>{if(fsMode)setTimeout(mapFit,80);else if(map)map.invalidateSize()});
 $('#sdep').onchange=()=>{M.a=S[+$('#sdep').value].id;draw(true);save();voyFollow()};
 $('#sarr').onchange=()=>{M.b=S[+$('#sarr').value].id;draw(true);save();voyFollow()};
 (()=>{const x=new Date();$('#date').value=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')})();
