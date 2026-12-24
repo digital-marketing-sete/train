@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import crypto from 'node:crypto';import fs from 'node:fs';import vm from 'node:vm';import * as ece from 'http_ece';
 import {trip,feed} from './faux-flux.mjs';import {serveur,page} from './charge.mjs';
 process.env.TZ='Europe/Paris';
-const N=await serveur(),P=page(N.HTML,['cat','pctOf','short','claimText','csvOut','csvIn','IMG','IMGGRP','tripKey','AIDE','railLoad','railPath','rkm']);
+const N=await serveur(),P=page(N.HTML,['cat','pctOf','short','claimText','csvOut','csvIn','IMG','IMGGRP','tripKey','AIDE','SECRETS','FIAB','SRC','railLoad','railPath','rkm']);
 const plat=x=>JSON.parse(JSON.stringify(x)),M=60000;
 
 test('la page et le mode hors connexion ont un code valide',()=>{new vm.Script(N.SW)});
@@ -27,6 +27,10 @@ test('tracé des voies : trajets d’Occitanie trouvés, longueur crédible',()=
     assert.ok(P.rkm(p[0],G[a])<.7&&P.rkm(p.at(-1),G[b])<.7);
   }
   assert.equal(P.railPath(R,[45,-30],[44,-30]),null);
+});
+test('secrets du rail : chaque info a une explication et une fiabilité, sans doublon',()=>{
+  const noms=[];for(const [t,l] of P.SECRETS){assert.ok(t&&l.length>3);for(const x of l){assert.equal(x.length,3,x[0]);assert.ok(x[1].length>=15,x[0]);assert.ok(P.FIAB[x[2]],x[0]);noms.push(x[0])}}
+  assert.equal(new Set(noms).size,noms.length);for(const x of P.SRC)assert.match(x[1],/^https:\/\/[\w.-]+\//);
 });
 test('réclamation : texte adapté au train',()=>{
   const t=P.claimText(V1);assert.match(t,/retard de 35 min, train 876111 du 20 décembre 2026/);assert.match(t,/départ prévu à 08:12 et arrivée prévue à 09:00/);assert.match(t,/vers 09:35 au lieu de 09:00/);assert.match(t,/garantie G30/);

@@ -56,6 +56,7 @@ select{padding:10px;border:1px solid #ccd3df;border-radius:8px;font-size:15px;wi
 details{margin:8px 0;border-top:1px solid #e3e7ef;padding-top:8px}summary{font-weight:700;cursor:pointer;color:var(--navy)}details li,details p{font-size:14px;line-height:1.45}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #d5dbe6;padding:5px;text-align:left}a{color:var(--navy)}
 a.btn{display:inline-block;text-decoration:none;padding:11px 14px;margin:4px 6px 4px 0;font-size:14px}a.btn.alt{background:var(--navy2)}
+#aseg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}#aseg .chip{margin:0;padding:12px 6px;font-size:15px}
 #gpick{display:grid;gap:8px}#gpick button{background:#fff;color:var(--navy);border:2px solid #ccd3df;text-align:left}#gpick button.on{border-color:var(--red);background:#fff4f6}
 #gsteps h3{margin:14px 0 4px;color:var(--navy);font-size:17px}#gsteps ol{padding-left:22px;margin:6px 0}#gsteps li{margin:9px 0;font-size:15px;line-height:1.45}.note{background:#fff7e6;border-left:4px solid var(--warn);padding:8px 10px;font-size:13px;margin:8px 0}
 .chip{background:#fff;color:var(--navy);border:2px solid #ccd3df;padding:8px 10px;margin:3px 4px 3px 0;font-size:14px}.chip.on{border-color:var(--red);background:#fff4f6}
@@ -133,7 +134,7 @@ html.fs-on,html.fs-on body{overflow:hidden}
 <a class="carte" href="https://mmt.vsct.fr/sites/default/files/swt/COCT/2026-03/Re%CC%81seau%20ferroviaire%20Occitanie%20avr%202025%20-%2050x50cm_police%2031%20Nouveau%20logo.pdf" target="_blank" rel="noopener"><i>🗺️</i><span>Carte du réseau Occitanie<small>Toutes les lignes de train, en PDF</small></span></a>
 </div>
 <div id="v-historique" class="hidden"></div>
-<div id="v-aide" class="hidden"><section class="card"><h2>📖 Tout ce que fait l’appli</h2><p style="margin:0 0 10px;font-size:14px;line-height:1.5">Touche un titre pour ouvrir l’explication.</p><input id="aq" type="search" placeholder="Rechercher : retard, billet, GPS…" aria-label="Rechercher une fonction"></section><div id="aideL"></div></div>
+<div id="v-aide" class="hidden"><div id="aseg"><button type="button" class="chip on" data-a="appli">📱 L’appli</button><button type="button" class="chip" data-a="rail">🤫 Secrets du rail</button></div><section class="card"><h2 id="aideT">📖 Tout ce que fait l’appli</h2><p style="margin:0 0 10px;font-size:14px;line-height:1.5">Touche un titre pour ouvrir l’explication.</p><input id="aq" type="search" placeholder="Rechercher : retard, billet, GPS…" aria-label="Rechercher une fonction"></section><div id="aideL"></div></div>
 <div id="v-droits" class="hidden">
  <section class="card"><h2>🧭 Guide pas à pas · Train liO Occitanie</h2>
   <p style="margin:0 0 8px">Choisis ta situation :</p>
@@ -533,9 +534,89 @@ const AIDE=[
 ['📱 L’appli','suivi',[
  ['Sans réseau','L’appli s’ouvre avec les derniers horaires connus de ton trajet récent. Le fond de carte peut manquer.'],
  ['Installer sur iPhone','Dans Safari : Partager, puis « Sur l’écran d’accueil ».'],
+ ['Secrets du rail','En haut de cet onglet Aide : les bips, les signaux, les annonces, les métiers et le jargon des trains, avec la fiabilité de chaque info.'],
  ['Accès protégé','Un mot de passe est demandé. Il l’est de nouveau après 30 jours ou si tu touches « Déconnexion ».'],
  ['Carte du réseau Occitanie','Le bouton en bas de l’onglet Suivi ouvre la carte officielle en PDF.']]]];
-function renderAide(){const q=nrm($('#aq').value),ok=x=>!q||q.split(' ').every(m=>nrm(x.join(' ')).includes(m));
+// « Secrets du rail » : [thème, [[titre, explication, fiabilité], …]]. o = texte officiel de sécurité, s = site de la SNCF, p = presse, Wikipédia ou cheminots, u = usage courant
+const FIAB={o:['✅','Texte officiel'],s:['🚆','Info publiée par la SNCF'],p:['📰','Presse, Wikipédia ou témoignages'],u:['💡','Explication courante, sans source officielle trouvée']};
+const SECRETS=[
+['🔔 Les bips et les sons',[
+ ['3 bips dans un TGV','Le conducteur appelle le contrôleur sur le téléphone interne du train. Le contrôleur décroche un combiné sur une plateforme. C’est souvent banal : tout va bien, petit retard, ralentissement ou arrêt en plus.','p'],
+ ['5 bips dans un TGV','En général, ils accompagnent l’accrochage de deux rames. Pas de quoi s’inquiéter.','p'],
+ ['Et les autres nombres de bips ?','Des codes avec un nombre précis de coups ont existé, mais des cheminots disent qu’ils ne servent plus vraiment. Je n’ai trouvé aucune liste officielle publique : méfie-toi des tableaux trouvés sur internet. Les bips changent aussi d’un modèle de train à l’autre.','p'],
+ ['Sonnerie dans tout le TGV','Quand quelqu’un tire le signal d’alarme, une sonnerie retentit dans le train. Le conducteur reçoit en plus un signal lumineux et sonore dans sa cabine.','s'],
+ ['Bip des portes','Il annonce que les portes vont se fermer. Avant chaque départ, les voyageurs doivent être prévenus par une annonce, un signal sonore ou lumineux, ou des coups de sifflet. À ce moment-là, ne monte plus.','o'],
+ ['Son répété près d’une porte','Sur certains trains, un son aide les personnes aveugles ou malvoyantes à trouver la porte. Ce n’est pas le signal de fermeture.','p'],
+ ['Coups de sifflet sur le quai','Plusieurs coups brefs : l’agent qui autorise le départ prévient les voyageurs et le personnel que le train va partir.','o'],
+ ['Le klaxon du train','Les cheminots disent « le sifflet ». Le conducteur s’en sert chaque fois qu’il le juge nécessaire, par exemple s’il voit quelqu’un près des voies.','o'],
+ ['2 coups de sifflet brefs, répétés','Signal d’urgence très rare : le conducteur prévient que son train n’arrive pas à s’arrêter normalement.','o'],
+ ['Le jingle des gares','Quatre notes créées en 2005 par Michaël Boumendil et son agence Sixième Son. David Gilmour, de Pink Floyd, les a reprises en 2015 dans « Rattle That Lock ».','p'],
+ ['La voix des annonces','C’est celle de Simone Hérault, la voix de la SNCF depuis 1981.','p']]],
+['🧑‍✈️ Le chef de bord',[
+ ['Son vrai nom : ASCT','Agent du service commercial trains. On dit aussi contrôleur ou chef de bord. Ses missions : sécurité, sûreté, service et vérification des billets.','p'],
+ ['Bien plus que les billets','Dans les textes, c’est un « agent d’accompagnement » : il a des tâches de sécurité, et il aide le conducteur.','o'],
+ ['Au moment du départ','Il s’assure que la montée et la descente sont finies, participe à la fermeture des portes et vérifie qu’elles sont bien verrouillées. Le détail dépend du train et de la gare, et les règles ont évolué depuis fin 2019.','p'],
+ ['Titulaire, B, X et Y','Le titulaire est responsable du train et l’agent B est le deuxième. Dans un TGV double, X s’occupe de la rame arrière, avec Y si besoin.','p'],
+ ['Pourquoi il annonce « n’ouvrez pas les portes »','Sur beaucoup de trains, les portes peuvent se déverrouiller quand le train est arrêté. En dehors d’une gare, descendre est très dangereux : un autre train peut passer.','p'],
+ ['Un train sans contrôleur','C’est l’« équipement à agent seul », ou EAS. Le conducteur surveille les portes avec des caméras, des écrans ou des miroirs.','o'],
+ ['Si le conducteur ne peut plus agir','Le contrôleur est formé pour prendre les premières mesures de sécurité et protéger le train.','p']]],
+['🕹️ Le conducteur',[
+ ['La veille automatique (VACMA)','Il doit prouver qu’il est bien là : il garde une commande appuyée et la relâche régulièrement. Sans action pendant environ une minute, une alarme sonne. Il a alors environ 3 secondes pour réagir, sinon le train s’arrête tout seul.','p'],
+ ['Le crocodile','Une plaque de métal entre les rails, près de certains signaux. Elle envoie l’information en cabine, avec un son ou une lampe. Si le signal est fermé, le conducteur doit appuyer sur un bouton, sinon le train freine.','o'],
+ ['Le KVB','Contrôle de vitesse par balises. Si le train va trop vite, ne freine pas assez ou passe certains signaux d’arrêt, le système coupe la traction et arrête le train. Impossible de l’annuler avant l’arrêt complet.','o'],
+ ['Pas de feux sur les lignes à grande vitesse','Au-delà de 220 km/h, un signal au bord de la voie ne peut plus être lu correctement. Les consignes de vitesse s’affichent donc en cabine, grâce à la TVM ou à l’ETCS.','o'],
+ ['La marche à vue','Le conducteur avance assez lentement pour s’arrêter devant tout obstacle visible, et jamais à plus de 30 km/h. C’est souvent l’explication d’un train qui se traîne.','o'],
+ ['Lumières ou clim coupées un instant','Entre deux zones électriques, le train passe un court tronçon sans courant, sur son élan. C’est officiel ; que la clim ou la lumière s’arrête un instant à ce moment-là en est l’explication courante.','u'],
+ ['L’alerte radio','Un bouton permet de prévenir les trains du secteur en cas de danger immédiat. Ils peuvent alors s’arrêter, même loin du problème.','o']]],
+['🚦 Lire les signaux',[
+ ['🔴🔴 Carré','Arrêt absolu : le conducteur s’arrête avant le signal. Il protège surtout les aiguillages. La nuit et le jour, on voit deux feux rouges.','o'],
+ ['🔴 Sémaphore','Arrêt : la portion de voie devant est normalement occupée par un autre train. Sur certaines lignes, le conducteur peut ensuite repartir très prudemment.','o'],
+ ['🔴 Rouge clignotant','Le train peut passer sans s’arrêter, mais très lentement et en étant prêt à stopper.','u'],
+ ['🟡 Avertissement','Un feu jaune : prépare-toi à t’arrêter au prochain signal.','o'],
+ ['🟡 Jaune clignotant','L’arrêt est annoncé plus loin, mais la distance de freinage sera courte.','o'],
+ ['🟡🟡 Ralentissement','Deux jaunes côte à côte : 30 km/h sur les aiguillages à venir. S’ils clignotent : 60 km/h.','p'],
+ ['🟢 Vert et vert clignotant','Vert : voie libre. Vert clignotant : un train qui roule à plus de 160 km/h doit redescendre à 160.','o'],
+ ['🟣 Carré violet','Arrêt aussi, le plus souvent sur les voies de service.','o'],
+ ['Plaques F, PR et Nf','Elles aident à identifier un feu rouge. F et PR : c’est un sémaphore. Nf : si la petite lampe, l’œilleton, est éteinte, le conducteur le traite comme un carré.','o'],
+ ['Pancartes Z et R','Z marque le début d’une zone à vitesse limitée, R la fin.','o'],
+ ['Petits feux blancs alignés','Ils indiquent la direction à une bifurcation : leur nombre donne la direction, en comptant depuis la gauche.','o']]],
+['🏛️ La gare et les voies',[
+ ['Quand la voie s’affiche','En général 20 minutes avant le départ. Pour un TGV INOUI, l’accès est possible jusqu’à 2 minutes avant.','s'],
+ ['Numéro de train pair ou impair','Pair : le train va vers Paris. Impair : il s’en éloigne. Sur les autres lignes, le repère est la gare d’origine de la ligne. Un train qui change de direction peut changer de numéro.','p'],
+ ['Voie 1 et voie 2','En pleine ligne, la voie 1 sert au sens impair et la voie 2 au sens pair. Les numéros des quais, eux, dépendent de chaque gare.','p'],
+ ['Les trains roulent à gauche','C’est la règle sur la plupart des lignes françaises à deux voies, avec des exceptions comme l’Alsace et la Moselle.','u'],
+ ['Rouler à contresens','C’est prévu : des installations de sécurité appelées IPCS permettent de passer sur l’autre voie, par exemple pour contourner des travaux ou un train en panne.','o'],
+ ['Les places des TGV INOUI','Depuis décembre 2025, chaque siège a un numéro à trois chiffres, sur le même principe que les OUIGO.','p'],
+ ['PK, le point kilométrique','Les petites bornes au bord des voies donnent la distance depuis le début de la ligne. Elles servent à situer un incident avec précision.','u']]],
+['📢 Traduire les annonces',[
+ ['« Régulation du trafic »','Le régulateur organise la circulation des trains. Il peut ralentir ou arrêter le tien pour laisser passer un autre train ou garder une distance.','u'],
+ ['« Arrêt en pleine voie »','Le train est arrêté entre deux gares. Reste à bord, même si la porte peut s’ouvrir.','o'],
+ ['« Divagation d’animaux »','Des animaux sont sur les voies ou tout près. Plus de 8 000 trains sont touchés chaque année. Après un choc, le conducteur s’arrête pour vérifier le train.','s'],
+ ['« Bagage abandonné »','La zone est bloquée le temps de vérifier. Des milliers de trains sont touchés chaque année : garde toujours tes affaires avec toi.','p'],
+ ['« Réutilisation tardive »','Ton train doit d’abord finir son trajet précédent. S’il arrive en retard, il repart en retard.','u'],
+ ['« Accident de personne »','Une personne a été heurtée par un train. Les secours et la police doivent intervenir, et l’attente dépasse souvent une heure.','u'],
+ ['« Panne de signalisation »','Par sécurité, les signaux restent fermés. Les trains avancent alors lentement, avec des autorisations spéciales.','u']]],
+['🗣️ Le jargon des cheminots',[
+ ['UM (unité multiple)','Deux rames ou plus accrochées et conduites depuis une seule cabine. Vérifie ta voiture : on ne passe pas toujours d’une rame à l’autre.','o'],
+ ['Sillon','Le créneau réservé à un train : un trajet précis à une heure précise. Un train très en retard perd le sien et doit se glisser entre les autres.','o'],
+ ['Régulateur et agent-circulation','Le régulateur surveille et coordonne les trains d’une zone. L’agent-circulation gère la circulation sur place.','o'],
+ ['Haut-le-pied (HLP)','Une locomotive qui roule seule, sans wagons ni voitures.','o'],
+ ['Canton','Un morceau de ligne prévu pour un seul train à la fois. Sur les lignes chargées, il fait en général 2,8 km au maximum. Ailleurs, il peut dépasser 15 km.','o'],
+ ['BAL et BAPR','Deux systèmes automatiques qui gardent la distance entre les trains. Le BAL a des cantons courts et laisse passer beaucoup de trains. Le BAPR a des cantons longs.','o'],
+ ['PN','Passage à niveau.','u'],
+ ['Pantographe et caténaire','La caténaire est l’ensemble des câbles au-dessus de la voie. Le pantographe est le bras du train qui y prend le courant. En France : surtout 1 500 ou 25 000 volts.','o'],
+ ['Suge','La police ferroviaire de la SNCF, appelée aussi Sûreté ferroviaire.','u']]],
+['🆘 En cas de problème',[
+ ['3117 et 31177','Agression, vol ou malaise : appelle le 3117, ou envoie un SMS au 31177 si tu ne peux pas parler. Le service répond 24 h/24. Donne le numéro du train et ta place dans la rame. En danger immédiat : 17, 15, 18 ou 112.','s'],
+ ['Tirer le signal d’alarme','Seulement en cas de vrai danger. Le train ne s’arrête pas toujours tout de suite : le conducteur choisit un endroit où les secours peuvent venir, et évite les tunnels et les viaducs. Un abus est puni d’une amende.','o'],
+ ['L’interphone près de la porte','Sur certains trains, il s’active avec le signal d’alarme et permet de parler au conducteur.','o'],
+ ['Ne descends jamais sur les voies','Un train peut arriver sans bruit et ne peut pas s’arrêter à temps. Attends toujours les consignes du personnel.','u']]]];
+const SRC=[['Agence de sécurité ferroviaire (EPSF) : guide d’exploitation d’un train, 2026','https://www.securite-ferroviaire.fr/sites/default/files/reglementations/pdf/2026-02/EXP-GUID-040-V1-%20Exploitation%20d%27un%20train_1.pdf'],['EPSF : vocabulaire de la sécurité des circulations, 2026','https://www.securite-ferroviaire.fr/sites/default/files/reglementations/pdf/2026-02/EXP-GUID-041-V3__Vocabulaire_0.pdf'],['EPSF : les signaux et l’espacement des trains','https://www.securite-ferroviaire.fr/sites/default/files/reglementations/pdf/2023-03/document-pedagogique-signaux-regimes-exploitation-v1.pdf'],['Ouest-France : les bips du TGV','https://www.ouest-france.fr/leditiondusoir/2026-01-09/vous-avez-deja-entendu-ces-mysterieux-bips-sonner-dans-le-tgv-voici-leur-signification-32d405b9-5fda-4316-86f6-73dc8f05b3c3'],['Groupe SNCF : le signal d’alarme (en anglais)','https://www.groupe-sncf.com/en/group/behind-the-scenes/traffic-flows/onboard-alarms'],['Wikipédia : veille automatique','https://fr.wikipedia.org/wiki/Veille_automatique'],['Wikipédia : le contrôleur (ASCT)','https://fr.wikipedia.org/wiki/Agent_du_service_commercial_trains']];
+let aideV='appli';
+function renderSecrets(){const q=nrm($('#aq').value),ok=x=>!q||q.split(' ').every(m=>nrm(x.join(' ')).includes(m)),h=SECRETS.map(([t,l])=>{const f=l.filter(x=>ok([t,x[0],x[1]]));return f.length?'<section class="card"><h2>'+t+'</h2>'+f.map(x=>'<details'+(q?' open':'')+'><summary>'+x[0]+'</summary><p style="margin:6px 0 4px">'+x[1]+'</p><small style="color:var(--mut)">'+FIAB[x[2]].join(' ')+'</small></details>').join('')+'</section>':''}).join('');
+ $('#aideL').innerHTML=(h||'<section class="card"><p style="margin:0">Rien trouvé. Essaie un autre mot.</p></section>')+'<section class="card"><h2>📚 D’où viennent ces infos ?</h2><p style="margin:0 0 8px;font-size:14px;line-height:1.5">Recherchées en décembre 2026. Le symbole sous chaque explication dit d’où elle vient. Les règles changent et varient selon les trains : les consignes du personnel passent toujours avant cette page.</p>'+Object.values(FIAB).map(x=>'<p style="margin:3px 0;font-size:13px">'+x.join(' ')+'</p>').join('')+'<p style="margin:10px 0 0;font-size:13px;line-height:1.9">'+SRC.map(x=>'<a href="'+x[1]+'" target="_blank" rel="noopener">'+x[0]+'</a>').join('<br>')+'</p></section>'}
+function renderAide(){document.querySelectorAll('#aseg button').forEach(b=>b.classList.toggle('on',b.dataset.a===aideV));$('#aideT').textContent=aideV==='rail'?'🤫 Les secrets du rail':'📖 Tout ce que fait l’appli';$('#aq').placeholder=aideV==='rail'?'Rechercher : bip, signal, alarme…':'Rechercher : retard, billet, GPS…';if(aideV==='rail'){renderSecrets();return}
+ const q=nrm($('#aq').value),ok=x=>!q||q.split(' ').every(m=>nrm(x.join(' ')).includes(m));
  $('#aideL').innerHTML=AIDE.map(([t,v,l])=>{const f=l.filter(x=>ok([t,...x]));return f.length?'<section class="card"><h2>'+t+'</h2>'+f.map(x=>'<details'+(q?' open':'')+'><summary>'+x[0]+'</summary><p style="margin:6px 0 2px">'+x[1]+'</p></details>').join('')+'<p style="margin:12px 0 0"><button class="alt" data-v="'+v+'" style="padding:8px 12px;font-size:14px">Ouvrir l’onglet '+({suivi:'Suivi',historique:'Historique',droits:'Mes droits'})[v]+'</button></p></section>':''}).join('')||'<section class="card"><p style="margin:0">Aucune fonction trouvée. Essaie un autre mot.</p></section>'}
 function show(v){for(const x of['suivi','historique','droits','aide'])$('#v-'+x).classList.toggle('hidden',x!==v);
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -855,7 +936,7 @@ $('#compo').addEventListener('change',e=>{if(e.target.id!=='cpick')return;const 
 $('#rt').onchange=simu;$('#rd').oninput=simu;$('#rc').onchange=simu;$('#seeR').onclick=()=>show('droits');
 $('#v-historique').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rec){show('droits');guide('recl');return}if(b.dataset.cp){claimCopy();return}if(b.id==='hsav'){histSaveFile();return}if(b.dataset.cl){histEd='';histCl=histCl===b.dataset.cl?'':b.dataset.cl;renderHist()}else if(b.dataset.ed){histCl='';histEd=histEd===b.dataset.ed?'':b.dataset.ed;renderHist()}else if(b.dataset.ok){histSave(b.dataset.ok);histEd='';renderHist()}else if(b.dataset.no){histEd=histCl='';renderHist()}else if(b.dataset.del){histDel([b.dataset.del]);renderHist()}else if(b.id==='hclr'&&confirm('Effacer tout l’historique ? C’est définitif : pense à toucher « Sauvegarder » avant.')){histDel(histGet().map(x=>x.id),true);renderHist()}});
 $('#v-historique').addEventListener('change',e=>{if(e.target.id==='hres'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';histRestore(f)}});
-$('#aq').oninput=renderAide;$('#aideL').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+$('#aq').oninput=renderAide;$('#aseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){aideV=b.dataset.a;$('#aq').value='';renderAide()}});$('#aideL').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 show(({'#historique':'historique','#droits':'droits','#aide':'aide'})[location.hash]||'suivi');
 syncHist();voySync();pushInit();
 </script></body></html>`;
