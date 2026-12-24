@@ -66,6 +66,7 @@ await p.setInputFiles('#hres',{name:'v.csv',mimeType:'text/csv',buffer:fs.readFi
 await p.setInputFiles('#hres',{name:'v.csv',mimeType:'text/csv',buffer:fs.readFileSync(csv)});await wait(500);ck('pas de doublon',(await lire()).length===2);
 // page Aide
 await p.click('#nav [data-v=aide]');await wait(200);ck('page Aide affichée',await p.locator('#aideL details').count()>30);await photo(p,'aide.png');await p.fill('#aq','reclamation');await wait(100);ck('recherche dans l’aide',await p.locator('#aideL details[open]').count()>0&&await p.locator('#aideL details').count()<8);
+await p.click('#aseg [data-a=rail]');await wait(150);ck('secrets du rail affichés',await p.locator('#aideL details').count()>50&&await p.inputValue('#aq')==='');await photo(p,'secrets.png');await p.fill('#aq','bips');await wait(100);const nb=await p.locator('#aideL details[open]').count();ck('recherche dans les secrets',nb>=3&&nb<12,String(nb));if(S)await p.screenshot({path:S+'/secrets2.png'});ck('les secrets ne débordent pas',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.click('#aseg [data-a=appli]');await wait(100);
 ck('rien ne déborde',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.click('#aideL button');await wait(200);ck('bouton vers l’onglet',await p.locator('#v-aide').isHidden());
 // suppression, coupure des notifications, abonnement périmé
 await p.click("#nav [data-v=suivi]");await p.click('#voyL [data-rm^="876999"]');await wait(400);ck('voyage supprimé',!/876999/.test(await p.textContent('#voyL')));
